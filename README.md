@@ -3,7 +3,7 @@
 [![Repo Size](https://img.shields.io/github/repo-size/trinhvietmyx/mcquest?style=flat-square&color=3b82f6)](https://github.com/trinhvietmyx/mcquest)
 [![Paper E2E Verified](https://img.shields.io/badge/Paper_E2E-Verified-059669?style=flat-square&logo=testinglibrary&logoColor=white)](docs/TESTING.md)
 
-![MCQuest Banner](assets/banner.jpg)
+![MCQuest Banner](assets/banner.png)
 
 # MCQuest
 
