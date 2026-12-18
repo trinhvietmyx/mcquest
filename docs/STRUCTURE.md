@@ -13,7 +13,7 @@
 | Đường dẫn | Trách nhiệm | Khi nào thêm tệp ở đây | Cách kiểm tra |
 |---|---|---|---|
 | `README.md`, `CHANGELOG.md` | Giới thiệu, hướng dẫn nhanh và lịch sử thay đổi SemVer | Khi đổi tính năng/phiên bản | Đọc đối chiếu lệnh và phiên bản |
-| `.github/workflows/` | GitHub Actions (`release.yml` — tự động build, test và tạo GitHub Release kèm `MCQuest-<version>.jar` khi đẩy tag `v*.*.*`) | Khi thêm/chỉnh sửa quy trình CI/CD | Kiểm tra YAML và lần chạy trên GitHub Actions |
+| `.github/workflows/` | GitHub Actions (`ci.yml` — tự động build/test/verify trên push & PR; `release.yml` — tự động build, test và tạo GitHub Release kèm `MCQuest-<version>.jar` khi đẩy tag `v*.*.*`) | Khi thêm/chỉnh sửa quy trình CI/CD | Kiểm tra YAML và lần chạy trên GitHub Actions |
 | `assets/` | Tài nguyên hình ảnh README (`assets/banner.png`) | Khi cập nhật banner/minh họa | Mở kiểm tra trực quan và đường dẫn trong `README.md` |
 | `build.gradle.kts`, `settings.gradle.kts` | Cấu hình Gradle, dependencies, sourceSet `paperTest` | Khi đổi phiên bản API/phụ thuộc | `.\gradlew.bat tasks` |
 | `src/main/java/com/mcquest/api/` | Public API/SPI (`McQuestAPI`, `ObjectiveHandler`, `RewardProvider`, Events) | Khi mở rộng API cho plugin ngoài | Unit test + `MCQuest-PaperProbe` |

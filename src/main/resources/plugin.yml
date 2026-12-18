@@ -11,7 +11,7 @@ softdepend:
 commands:
   quest:
     description: Mở giao diện nhiệm vụ MCQuest và thao tác nhận thưởng/đổi mới
-    usage: /quest [claim [id]|info|streak|reroll <daily|weekly>]
+    usage: /quest [claim [id]|info|streak|reroll <daily|weekly>|toggle <sound|bossbar>]
     aliases: [mcq, mcquest, nhiemvu]
     permission: mcquest.use
   mcqadmin:

@@ -29,3 +29,7 @@ admin-reconcile-empty: "<green>Không có giao dịch nhận thưởng nào bị
 admin-reconcile-done: "<green>Đã xử lý đối soát giao dịch <token> (<action>).</green>"
 admin-invalid-usage: "<red>Sai cú pháp! Dùng: <usage></red>"
 admin-player-not-found: "<red>Không tìm thấy người chơi <player>.</red>"
+toggle-sound-on: "<green>Đã <bold>BẬT</bold> âm thanh thông báo nhiệm vụ.</green>"
+toggle-sound-off: "<gray>Đã <bold>TẮT</bold> âm thanh thông báo nhiệm vụ.</gray>"
+toggle-bossbar-on: "<green>Đã <bold>BẬT</bold> thanh BossBar tiến độ nhiệm vụ.</green>"
+toggle-bossbar-off: "<gray>Đã <bold>TẮT</bold> thanh BossBar tiến độ nhiệm vụ.</gray>"

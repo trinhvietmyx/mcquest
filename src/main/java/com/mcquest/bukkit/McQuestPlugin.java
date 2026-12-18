@@ -447,7 +447,10 @@ public class McQuestPlugin extends JavaPlugin {
         sessionManager.rerollAsync(player.getUniqueId(), cycleType, ecoConfig, questPool, Instant.now())
                 .thenAccept(outcome -> Bukkit.getScheduler().runTask(this, () -> {
                     if (!player.isOnline()) return;
-                    String cycleLabel = cycleType == QuestCycleType.DAILY ? "Hằng ngày" : "Hằng tuần";
+                    boolean en = "en".equalsIgnoreCase(ecoConfig.language());
+                    String cycleLabel = en
+                            ? (cycleType == QuestCycleType.DAILY ? "Daily" : "Weekly")
+                            : (cycleType == QuestCycleType.DAILY ? "Hằng ngày" : "Hằng tuần");
                     switch (outcome.status()) {
                         case SUCCESS -> {
                             feedbackService.playReroll(player);
@@ -516,6 +519,15 @@ public class McQuestPlugin extends JavaPlugin {
                 .resolve("mcquest-backup-" + BACKUP_TS.format(Instant.now()) + ".db");
         return databaseManager.supplyAsync(() -> {
             repository.backupTo(backupPath);
+            try {
+                int pruned = DatabaseManager.pruneOldBackups(backupPath.getParent(), ecoConfig.maxRetainedBackups());
+                if (pruned > 0) {
+                    getLogger().info("Pruned " + pruned + " old backup file(s) (max-retained-files="
+                            + ecoConfig.maxRetainedBackups() + ").");
+                }
+            } catch (IOException ex) {
+                getLogger().warning("Failed to prune old backups: " + ex.getMessage());
+            }
             return backupPath;
         });
     }

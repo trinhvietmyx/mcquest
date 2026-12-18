@@ -47,7 +47,9 @@ public record McQuestConfig(
         boolean ignoreCreativeMode,
         boolean trackPistonMoves,
         boolean ignoreAfkPlaytime,
-        int afkTimeoutSeconds
+        int afkTimeoutSeconds,
+        int progressFeedbackCooldownMs,
+        int maxRetainedBackups
 ) {
     public McQuestConfig {
         Objects.requireNonNull(language, "language");
@@ -59,6 +61,61 @@ public record McQuestConfig(
         guiTitle = Objects.requireNonNull(guiTitle, "guiTitle");
         bossbarDurationSeconds = Math.max(1, bossbarDurationSeconds);
         afkTimeoutSeconds = Math.max(30, afkTimeoutSeconds);
+        progressFeedbackCooldownMs = Math.max(0, progressFeedbackCooldownMs);
+        maxRetainedBackups = Math.max(0, maxRetainedBackups);
+    }
+
+    /**
+     * Backward-compatible constructor with default feedback cooldown & backup retention settings.
+     */
+    public McQuestConfig(
+            String language,
+            ZoneId timezone,
+            int dailyResetHour,
+            DayOfWeek weeklyResetDay,
+            int dailyCount,
+            int weeklyCount,
+            int dailyRerolls,
+            int weeklyRerolls,
+            boolean streakEnabled,
+            int streakRequiredDailyCompletions,
+            double streakBonusPerDay,
+            double maxStreakBonus,
+            double maxTotalMultiplier,
+            int roundMoneyDecimals,
+            FullInventoryPolicy fullInventoryPolicy,
+            Map<QuestDifficulty, Double> difficultyMultipliers,
+            boolean diminishingEnabled,
+            double diminishingStepPerClaim,
+            double diminishingMinFactor,
+            Map<String, Double> permissionBoosters,
+            boolean ignorePlacedBlocks,
+            int placedBlockCacheLimit,
+            boolean ignoreSpawnerMobs,
+            boolean requireMatureCrops,
+            int playtimeCheckIntervalSeconds,
+            String guiTitle,
+            boolean soundsEnabled,
+            boolean bossbarEnabled,
+            int bossbarDurationSeconds,
+            boolean titleOnComplete,
+            boolean ignoreCreativeMode,
+            boolean trackPistonMoves,
+            boolean ignoreAfkPlaytime,
+            int afkTimeoutSeconds
+    ) {
+        this(
+                language, timezone, dailyResetHour, weeklyResetDay, dailyCount, weeklyCount,
+                dailyRerolls, weeklyRerolls, streakEnabled, streakRequiredDailyCompletions,
+                streakBonusPerDay, maxStreakBonus, maxTotalMultiplier, roundMoneyDecimals,
+                fullInventoryPolicy, difficultyMultipliers, diminishingEnabled,
+                diminishingStepPerClaim, diminishingMinFactor, permissionBoosters,
+                ignorePlacedBlocks, placedBlockCacheLimit, ignoreSpawnerMobs,
+                requireMatureCrops, playtimeCheckIntervalSeconds, guiTitle,
+                soundsEnabled, bossbarEnabled, bossbarDurationSeconds, titleOnComplete,
+                ignoreCreativeMode, trackPistonMoves, ignoreAfkPlaytime, afkTimeoutSeconds,
+                750, 10
+        );
     }
 
     /**

@@ -6,18 +6,28 @@ import com.mcquest.model.QuestStatus;
  * Filter modes for the OVERVIEW quest grid.
  */
 public enum QuestFilterMode {
-    ALL("Tất cả"),
-    ACTIVE("Đang làm"),
-    COMPLETED("Chờ nhận");
+    ALL("Tất cả", "All"),
+    ACTIVE("Đang làm", "Active"),
+    COMPLETED("Chờ nhận", "Ready");
 
     private final String labelVi;
+    private final String labelEn;
 
-    QuestFilterMode(String labelVi) {
+    QuestFilterMode(String labelVi, String labelEn) {
         this.labelVi = labelVi;
+        this.labelEn = labelEn;
     }
 
     public String labelVi() {
         return labelVi;
+    }
+
+    public String labelEn() {
+        return labelEn;
+    }
+
+    public String label(String language) {
+        return "en".equalsIgnoreCase(language) ? labelEn : labelVi;
     }
 
     public QuestFilterMode next() {

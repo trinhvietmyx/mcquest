@@ -54,7 +54,7 @@ public final class PlayerSessionListener implements Listener {
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         if (plugin.feedback() != null) {
-            plugin.feedback().clearPlayer(event.getPlayer().getUniqueId());
+            plugin.feedback().onPlayerQuit(event.getPlayer().getUniqueId());
         }
         if (plugin.afkTracker() != null) {
             plugin.afkTracker().remove(event.getPlayer().getUniqueId());

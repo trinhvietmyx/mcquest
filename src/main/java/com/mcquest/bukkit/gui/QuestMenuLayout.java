@@ -89,16 +89,21 @@ public final class QuestMenuLayout {
     }
 
     public static String formatDuration(Duration duration) {
+        return formatDuration(duration, "vi");
+    }
+
+    public static String formatDuration(Duration duration, String language) {
         long totalSeconds = Math.max(0L, duration.toSeconds());
         long days = totalSeconds / 86400;
         long hours = (totalSeconds % 86400) / 3600;
         long minutes = (totalSeconds % 3600) / 60;
+        boolean en = "en".equalsIgnoreCase(language);
         if (days > 0) {
-            return days + " ngày " + hours + " giờ";
+            return en ? days + "d " + hours + "h" : days + " ngày " + hours + " giờ";
         }
         if (hours > 0) {
-            return hours + " giờ " + minutes + " phút";
+            return en ? hours + "h " + minutes + "m" : hours + " giờ " + minutes + " phút";
         }
-        return Math.max(1, minutes) + " phút";
+        return en ? Math.max(1, minutes) + "m" : Math.max(1, minutes) + " phút";
     }
 }

@@ -49,6 +49,10 @@ public final class MessageService {
         return messages.getOrDefault(key, key);
     }
 
+    public String raw(String key, String fallback) {
+        return messages.getOrDefault(key, fallback);
+    }
+
     public Component format(String key, Map<String, String> placeholders) {
         return format(key, true, placeholders);
     }

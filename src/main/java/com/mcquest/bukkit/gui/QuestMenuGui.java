@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -57,6 +58,7 @@ public final class QuestMenuGui {
     public Inventory buildOverview(Player player, PlayerSession session, QuestFilterMode filterMode) {
         McQuestConfig config = plugin.ecoConfig();
         MessageService msg = plugin.messageService();
+        boolean en = "en".equalsIgnoreCase(config.language());
         Instant now = Instant.now();
 
         List<PlayerQuest> dailyFiltered = session.dailyQuests().stream()
@@ -95,20 +97,28 @@ public final class QuestMenuGui {
                 session.totalClaimsInCurrentCycles(),
                 config
         );
-        String dailyReset = QuestMenuLayout.formatDuration(plugin.cycleClock().timeUntilNextDailyReset(now));
-        String weeklyReset = QuestMenuLayout.formatDuration(plugin.cycleClock().timeUntilNextWeeklyReset(now));
+        String dailyReset = QuestMenuLayout.formatDuration(plugin.cycleClock().timeUntilNextDailyReset(now), config.language());
+        String weeklyReset = QuestMenuLayout.formatDuration(plugin.cycleClock().timeUntilNextWeeklyReset(now), config.language());
 
         // Row 0: Streak Tab (3), Player Head Profile (4), Multiplier Tab (5)
         inv.setItem(QuestMenuLayout.STREAK_TAB_SLOT, item(
                 Material.BLAZE_POWDER,
-                "<gradient:#f97316:#facc15><bold>🔥 Lộ Trình Streak</bold></gradient>",
+                en
+                        ? "<gradient:#f97316:#facc15><bold>🔥 Streak Roadmap</bold></gradient>"
+                        : "<gradient:#f97316:#facc15><bold>🔥 Lộ Trình Streak</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Chuỗi hiện tại: <#facc15>" + session.profile().streakCount() + " ngày</#facc15>",
-                        "<gray>Kỷ lục cao nhất: <white>" + session.profile().bestStreak() + " ngày</white>",
-                        "<gray>Cộng thưởng mỗi ngày: <#10b981>+" + formatPct(config.streakBonusPerDay()) + "</#10b981>",
+                        en
+                                ? "<gray>Current streak: <#facc15>" + session.profile().streakCount() + " day(s)</#facc15>"
+                                : "<gray>Chuỗi hiện tại: <#facc15>" + session.profile().streakCount() + " ngày</#facc15>",
+                        en
+                                ? "<gray>Best streak: <white>" + session.profile().bestStreak() + " day(s)</white>"
+                                : "<gray>Kỷ lục cao nhất: <white>" + session.profile().bestStreak() + " ngày</white>",
+                        en
+                                ? "<gray>Bonus per day: <#10b981>+" + formatPct(config.streakBonusPerDay()) + "</#10b981>"
+                                : "<gray>Cộng thưởng mỗi ngày: <#10b981>+" + formatPct(config.streakBonusPerDay()) + "</#10b981>",
                         DIVIDER,
-                        "<yellow>▸ Nhấn để xem lộ trình 7 ngày</yellow>"
+                        en ? "<yellow>▸ Click to view 7-day roadmap</yellow>" : "<yellow>▸ Nhấn để xem lộ trình 7 ngày</yellow>"
                 ),
                 msg,
                 session.profile().streakCount() > 0
@@ -116,30 +126,52 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.PROFILE_SLOT, playerHead(
                 player,
-                "<gradient:#10b981:#38bdf8><bold>✦ Hồ Sơ · " + player.getName() + "</bold></gradient>",
+                en
+                        ? "<gradient:#10b981:#38bdf8><bold>✦ Profile · " + player.getName() + "</bold></gradient>"
+                        : "<gradient:#10b981:#38bdf8><bold>✦ Hồ Sơ · " + player.getName() + "</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Chuỗi ngày (Streak): <#facc15>" + session.profile().streakCount() + " ngày</#facc15> <dark_gray>(Kỷ lục: " + session.profile().bestStreak() + ")</dark_gray>",
-                        "<gray>Tổng nhiệm vụ đã xong: <white>" + session.profile().totalCompleted() + "</white>",
-                        "<gray>Hệ số thưởng hiện tại: <#38bdf8>x" + String.format(Locale.US, "%.2f", baseMult) + "</#38bdf8>",
-                        "<gray>Reset Hằng ngày sau: <#10b981>" + dailyReset + "</#10b981>",
-                        "<gray>Reset Hằng tuần sau: <#38bdf8>" + weeklyReset + "</#38bdf8>",
+                        en
+                                ? "<gray>Daily streak: <#facc15>" + session.profile().streakCount() + " day(s)</#facc15> <dark_gray>(Best: " + session.profile().bestStreak() + ")</dark_gray>"
+                                : "<gray>Chuỗi ngày (Streak): <#facc15>" + session.profile().streakCount() + " ngày</#facc15> <dark_gray>(Kỷ lục: " + session.profile().bestStreak() + ")</dark_gray>",
+                        en
+                                ? "<gray>Total completed: <white>" + session.profile().totalCompleted() + "</white>"
+                                : "<gray>Tổng nhiệm vụ đã xong: <white>" + session.profile().totalCompleted() + "</white>",
+                        en
+                                ? "<gray>Current multiplier: <#38bdf8>x" + String.format(Locale.US, "%.2f", baseMult) + "</#38bdf8>"
+                                : "<gray>Hệ số thưởng hiện tại: <#38bdf8>x" + String.format(Locale.US, "%.2f", baseMult) + "</#38bdf8>",
+                        en
+                                ? "<gray>Daily reset in: <#10b981>" + dailyReset + "</#10b981>"
+                                : "<gray>Reset Hằng ngày sau: <#10b981>" + dailyReset + "</#10b981>",
+                        en
+                                ? "<gray>Weekly reset in: <#38bdf8>" + weeklyReset + "</#38bdf8>"
+                                : "<gray>Reset Hằng tuần sau: <#38bdf8>" + weeklyReset + "</#38bdf8>",
                         DIVIDER,
-                        "<gray>Bộ lọc đang bật: <yellow>" + filterMode.labelVi() + "</yellow>"
+                        en
+                                ? "<gray>Active filter: <yellow>" + filterMode.label(config.language()) + "</yellow>"
+                                : "<gray>Bộ lọc đang bật: <yellow>" + filterMode.label(config.language()) + "</yellow>"
                 ),
                 msg
         ));
 
         inv.setItem(QuestMenuLayout.MULTIPLIER_TAB_SLOT, item(
                 Material.AMETHYST_SHARD,
-                "<gradient:#a855f7:#38bdf8><bold>✦ Phân Tích Thưởng Động</bold></gradient>",
+                en
+                        ? "<gradient:#a855f7:#38bdf8><bold>✦ Dynamic Reward Analysis</bold></gradient>"
+                        : "<gradient:#a855f7:#38bdf8><bold>✦ Phân Tích Thưởng Động</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Hệ số cơ bản: <#38bdf8>x" + String.format(Locale.US, "%.2f", baseMult) + "</#38bdf8>",
-                        "<gray>Booster quyền: <light_purple>x" + String.format(Locale.US, "%.2f", booster) + "</light_purple>",
-                        "<gray>Giới hạn chống lạm phát: <gold>x" + String.format(Locale.US, "%.2f", config.maxTotalMultiplier()) + "</gold>",
+                        en
+                                ? "<gray>Base multiplier: <#38bdf8>x" + String.format(Locale.US, "%.2f", baseMult) + "</#38bdf8>"
+                                : "<gray>Hệ số cơ bản: <#38bdf8>x" + String.format(Locale.US, "%.2f", baseMult) + "</#38bdf8>",
+                        en
+                                ? "<gray>Permission booster: <light_purple>x" + String.format(Locale.US, "%.2f", booster) + "</light_purple>"
+                                : "<gray>Booster quyền: <light_purple>x" + String.format(Locale.US, "%.2f", booster) + "</light_purple>",
+                        en
+                                ? "<gray>Inflation cap: <gold>x" + String.format(Locale.US, "%.2f", config.maxTotalMultiplier()) + "</gold>"
+                                : "<gray>Giới hạn chống lạm phát: <gold>x" + String.format(Locale.US, "%.2f", config.maxTotalMultiplier()) + "</gold>",
                         DIVIDER,
-                        "<aqua>▸ Nhấn để xem chi tiết công thức</aqua>"
+                        en ? "<aqua>▸ Click to view formula breakdown</aqua>" : "<aqua>▸ Nhấn để xem chi tiết công thức</aqua>"
                 ),
                 msg,
                 booster > 1.0
@@ -148,12 +180,20 @@ public final class QuestMenuGui {
         // Row 1: Daily Quests (tag 9, slots 10..16)
         inv.setItem(QuestMenuLayout.DAILY_TAG_SLOT, item(
                 Material.SUNFLOWER,
-                "<gradient:#facc15:#f97316><bold>☀ Nhiệm Vụ Hằng Ngày</bold></gradient>",
+                en
+                        ? "<gradient:#facc15:#f97316><bold>☀ Daily Quests</bold></gradient>"
+                        : "<gradient:#facc15:#f97316><bold>☀ Nhiệm Vụ Hằng Ngày</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Làm mới lúc <white>" + config.dailyResetHour() + ":00</white> (" + config.timezone().getId() + ")",
-                        "<gray>Hiển thị: <white>" + dailyFiltered.size() + "/" + session.dailyQuests().size() + "</white>",
-                        "<gray>Còn lại: <#10b981>" + dailyReset + "</#10b981>"
+                        en
+                                ? "<gray>Resets at <white>" + config.dailyResetHour() + ":00</white> (" + config.timezone().getId() + ")"
+                                : "<gray>Làm mới lúc <white>" + config.dailyResetHour() + ":00</white> (" + config.timezone().getId() + ")",
+                        en
+                                ? "<gray>Showing: <white>" + dailyFiltered.size() + "/" + session.dailyQuests().size() + "</white>"
+                                : "<gray>Hiển thị: <white>" + dailyFiltered.size() + "/" + session.dailyQuests().size() + "</white>",
+                        en
+                                ? "<gray>Time left: <#10b981>" + dailyReset + "</#10b981>"
+                                : "<gray>Còn lại: <#10b981>" + dailyReset + "</#10b981>"
                 ),
                 msg,
                 true
@@ -163,12 +203,18 @@ public final class QuestMenuGui {
         // Row 3: Weekly Quests (tag 27, slots 28..34)
         inv.setItem(QuestMenuLayout.WEEKLY_TAG_SLOT, item(
                 Material.NETHER_STAR,
-                "<gradient:#38bdf8:#818cf8><bold>★ Nhiệm Vụ Hằng Tuần</bold></gradient>",
+                en
+                        ? "<gradient:#38bdf8:#818cf8><bold>★ Weekly Quests</bold></gradient>"
+                        : "<gradient:#38bdf8:#818cf8><bold>★ Nhiệm Vụ Hằng Tuần</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Giữ tiến độ xuyên suốt cả tuần.",
-                        "<gray>Hiển thị: <white>" + weeklyFiltered.size() + "/" + session.weeklyQuests().size() + "</white>",
-                        "<gray>Còn lại: <#38bdf8>" + weeklyReset + "</#38bdf8>"
+                        en ? "<gray>Progress persists all week long." : "<gray>Giữ tiến độ xuyên suốt cả tuần.",
+                        en
+                                ? "<gray>Showing: <white>" + weeklyFiltered.size() + "/" + session.weeklyQuests().size() + "</white>"
+                                : "<gray>Hiển thị: <white>" + weeklyFiltered.size() + "/" + session.weeklyQuests().size() + "</white>",
+                        en
+                                ? "<gray>Time left: <#38bdf8>" + weeklyReset + "</#38bdf8>"
+                                : "<gray>Còn lại: <#38bdf8>" + weeklyReset + "</#38bdf8>"
                 ),
                 msg,
                 true
@@ -178,14 +224,16 @@ public final class QuestMenuGui {
         // Row 5: Bottom action bar
         inv.setItem(QuestMenuLayout.FILTER_SLOT, item(
                 Material.HOPPER,
-                "<gradient:#94a3b8:#f8fafc><bold>⛃ Bộ Lọc: " + filterMode.labelVi() + "</bold></gradient>",
+                en
+                        ? "<gradient:#94a3b8:#f8fafc><bold>⛃ Filter: " + filterMode.label(config.language()) + "</bold></gradient>"
+                        : "<gradient:#94a3b8:#f8fafc><bold>⛃ Bộ Lọc: " + filterMode.label(config.language()) + "</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        formatFilterOption(QuestFilterMode.ALL, filterMode),
-                        formatFilterOption(QuestFilterMode.ACTIVE, filterMode),
-                        formatFilterOption(QuestFilterMode.COMPLETED, filterMode),
+                        formatFilterOption(QuestFilterMode.ALL, filterMode, config.language()),
+                        formatFilterOption(QuestFilterMode.ACTIVE, filterMode, config.language()),
+                        formatFilterOption(QuestFilterMode.COMPLETED, filterMode, config.language()),
                         DIVIDER,
-                        "<yellow>▸ Nhấn để chuyển chế độ lọc</yellow>"
+                        en ? "<yellow>▸ Click to cycle filter mode</yellow>" : "<yellow>▸ Nhấn để chuyển chế độ lọc</yellow>"
                 ),
                 msg,
                 filterMode != QuestFilterMode.ALL
@@ -196,15 +244,21 @@ public final class QuestMenuGui {
         int dRem = Math.max(0, config.dailyRerolls() - dState.rerollsUsed());
         inv.setItem(QuestMenuLayout.REROLL_DAILY_SLOT, item(
                 canReroll && dRem > 0 ? Material.ENDER_EYE : Material.ENDER_PEARL,
-                "<gradient:#facc15:#fb923c><bold>↻ Đổi Mới Ngày</bold></gradient>",
+                en
+                        ? "<gradient:#facc15:#fb923c><bold>↻ Reroll Daily</bold></gradient>"
+                        : "<gradient:#facc15:#fb923c><bold>↻ Đổi Mới Ngày</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Chỉ đổi nhiệm vụ đang thực hiện.",
-                        "<gray>Lượt còn lại: <#38bdf8>" + dRem + "/" + config.dailyRerolls() + "</#38bdf8>",
+                        en ? "<gray>Only replaces active quests." : "<gray>Chỉ đổi nhiệm vụ đang thực hiện.",
+                        en
+                                ? "<gray>Remaining: <#38bdf8>" + dRem + "/" + config.dailyRerolls() + "</#38bdf8>"
+                                : "<gray>Lượt còn lại: <#38bdf8>" + dRem + "/" + config.dailyRerolls() + "</#38bdf8>",
                         DIVIDER,
                         !canReroll
-                                ? "<red>✗ Bạn không có quyền đổi mới</red>"
-                                : (dRem > 0 ? "<yellow>▸ Nhấn để mở xác nhận đổi mới</yellow>" : "<red>✗ Đã hết lượt đổi mới hôm nay</red>")
+                                ? (en ? "<red>✗ You do not have reroll permission</red>" : "<red>✗ Bạn không có quyền đổi mới</red>")
+                                : (dRem > 0
+                                        ? (en ? "<yellow>▸ Click to confirm reroll</yellow>" : "<yellow>▸ Nhấn để mở xác nhận đổi mới</yellow>")
+                                        : (en ? "<red>✗ No daily rerolls left</red>" : "<red>✗ Đã hết lượt đổi mới hôm nay</red>"))
                 ),
                 msg,
                 canReroll && dRem > 0
@@ -214,15 +268,23 @@ public final class QuestMenuGui {
         inv.setItem(QuestMenuLayout.CLAIM_ALL_SLOT, item(
                 unclaimed > 0 ? Material.CHEST_MINECART : Material.MINECART,
                 unclaimed > 0
-                        ? "<gradient:#10b981:#facc15><bold>✦ Nhận Tất Cả (" + unclaimed + ")</bold></gradient>"
-                        : "<gray>Chưa Có Thưởng Chờ Nhận</gray>",
+                        ? (en
+                                ? "<gradient:#10b981:#facc15><bold>✦ Claim All (" + unclaimed + ")</bold></gradient>"
+                                : "<gradient:#10b981:#facc15><bold>✦ Nhận Tất Cả (" + unclaimed + ")</bold></gradient>")
+                        : (en ? "<gray>No Rewards Ready</gray>" : "<gray>Chưa Có Thưởng Chờ Nhận</gray>"),
                 List.of(
                         DIVIDER,
                         unclaimed > 0
-                                ? "<green>Có <bold>" + unclaimed + "</bold> nhiệm vụ đã hoàn thành!</green>"
-                                : "<dark_gray>Hoàn thành nhiệm vụ để mở khóa thưởng.</dark_gray>",
+                                ? (en
+                                        ? "<green><bold>" + unclaimed + "</bold> quest(s) completed!</green>"
+                                        : "<green>Có <bold>" + unclaimed + "</bold> nhiệm vụ đã hoàn thành!</green>")
+                                : (en
+                                        ? "<dark_gray>Complete quests to unlock rewards.</dark_gray>"
+                                        : "<dark_gray>Hoàn thành nhiệm vụ để mở khóa thưởng.</dark_gray>"),
                         DIVIDER,
-                        unclaimed > 0 ? "<yellow>▸ Nhấn để nhận toàn bộ ngay</yellow>" : "<gray>Tiếp tục sinh tồn để tích tiến độ</gray>"
+                        unclaimed > 0
+                                ? (en ? "<yellow>▸ Click to claim all now</yellow>" : "<yellow>▸ Nhấn để nhận toàn bộ ngay</yellow>")
+                                : (en ? "<gray>Keep playing to make progress</gray>" : "<gray>Tiếp tục sinh tồn để tích tiến độ</gray>")
                 ),
                 msg,
                 unclaimed > 0
@@ -232,15 +294,21 @@ public final class QuestMenuGui {
         int wRem = Math.max(0, config.weeklyRerolls() - wState.rerollsUsed());
         inv.setItem(QuestMenuLayout.REROLL_WEEKLY_SLOT, item(
                 canReroll && wRem > 0 ? Material.RECOVERY_COMPASS : Material.COMPASS,
-                "<gradient:#38bdf8:#6366f1><bold>↻ Đổi Mới Tuần</bold></gradient>",
+                en
+                        ? "<gradient:#38bdf8:#6366f1><bold>↻ Reroll Weekly</bold></gradient>"
+                        : "<gradient:#38bdf8:#6366f1><bold>↻ Đổi Mới Tuần</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Chỉ đổi nhiệm vụ tuần đang thực hiện.",
-                        "<gray>Lượt còn lại: <#38bdf8>" + wRem + "/" + config.weeklyRerolls() + "</#38bdf8>",
+                        en ? "<gray>Only replaces active weekly quests." : "<gray>Chỉ đổi nhiệm vụ tuần đang thực hiện.",
+                        en
+                                ? "<gray>Remaining: <#38bdf8>" + wRem + "/" + config.weeklyRerolls() + "</#38bdf8>"
+                                : "<gray>Lượt còn lại: <#38bdf8>" + wRem + "/" + config.weeklyRerolls() + "</#38bdf8>",
                         DIVIDER,
                         !canReroll
-                                ? "<red>✗ Bạn không có quyền đổi mới</red>"
-                                : (wRem > 0 ? "<aqua>▸ Nhấn để mở xác nhận đổi mới</aqua>" : "<red>✗ Đã hết lượt đổi mới tuần này</red>")
+                                ? (en ? "<red>✗ You do not have reroll permission</red>" : "<red>✗ Bạn không có quyền đổi mới</red>")
+                                : (wRem > 0
+                                        ? (en ? "<aqua>▸ Click to confirm reroll</aqua>" : "<aqua>▸ Nhấn để mở xác nhận đổi mới</aqua>")
+                                        : (en ? "<red>✗ No weekly rerolls left</red>" : "<red>✗ Đã hết lượt đổi mới tuần này</red>"))
                 ),
                 msg,
                 canReroll && wRem > 0
@@ -248,8 +316,10 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.CLOSE_SLOT, item(
                 Material.BARRIER,
-                "<gradient:#ef4444:#f97316><bold>✖ Đóng Menu</bold></gradient>",
-                List.of("<gray>Nhấn để đóng giao diện MCQuest."),
+                en
+                        ? "<gradient:#ef4444:#f97316><bold>✖ Close Menu</bold></gradient>"
+                        : "<gradient:#ef4444:#f97316><bold>✖ Đóng Menu</bold></gradient>",
+                List.of(en ? "<gray>Click to close the MCQuest menu." : "<gray>Nhấn để đóng giao diện MCQuest."),
                 msg,
                 false
         ));
@@ -260,12 +330,15 @@ public final class QuestMenuGui {
     public Inventory buildStreakRoadmap(Player player, PlayerSession session, QuestFilterMode filterMode) {
         McQuestConfig config = plugin.ecoConfig();
         MessageService msg = plugin.messageService();
+        boolean en = "en".equalsIgnoreCase(config.language());
 
         QuestMenuHolder holder = new QuestMenuHolder(player.getUniqueId(), QuestMenuView.STREAK_ROADMAP, filterMode, Map.of());
         Inventory inv = Bukkit.createInventory(
                 holder,
                 QuestMenuLayout.OVERVIEW_SIZE,
-                msg.parseRich("<gradient:#f97316:#facc15><bold>🔥 Lộ Trình Streak</bold></gradient> <dark_gray>┃</dark_gray> <gray>7 Ngày</gray>")
+                msg.parseRich(en
+                        ? "<gradient:#f97316:#facc15><bold>🔥 Streak Roadmap</bold></gradient> <dark_gray>┃</dark_gray> <gray>7 Days</gray>"
+                        : "<gradient:#f97316:#facc15><bold>🔥 Lộ Trình Streak</bold></gradient> <dark_gray>┃</dark_gray> <gray>7 Ngày</gray>")
         );
         holder.bindInventory(inv);
 
@@ -275,12 +348,20 @@ public final class QuestMenuGui {
 
         inv.setItem(4, item(
                 Material.NETHER_STAR,
-                "<gradient:#f97316:#facc15><bold>Chuỗi Hiện Tại: " + currentStreak + " Ngày</bold></gradient>",
+                en
+                        ? "<gradient:#f97316:#facc15><bold>Current Streak: " + currentStreak + " Day(s)</bold></gradient>"
+                        : "<gradient:#f97316:#facc15><bold>Chuỗi Hiện Tại: " + currentStreak + " Ngày</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<gray>Kỷ lục cao nhất: <white>" + bestStreak + " ngày</white>",
-                        "<gray>Yêu cầu mỗi ngày: <yellow>" + config.streakRequiredDailyCompletions() + " nhiệm vụ Ngày</yellow>",
-                        "<gray>Thưởng tối đa: <#10b981>+" + formatPct(config.maxStreakBonus()) + "</#10b981>",
+                        en
+                                ? "<gray>Best streak: <white>" + bestStreak + " day(s)</white>"
+                                : "<gray>Kỷ lục cao nhất: <white>" + bestStreak + " ngày</white>",
+                        en
+                                ? "<gray>Daily requirement: <yellow>" + config.streakRequiredDailyCompletions() + " Daily quest(s)</yellow>"
+                                : "<gray>Yêu cầu mỗi ngày: <yellow>" + config.streakRequiredDailyCompletions() + " nhiệm vụ Ngày</yellow>",
+                        en
+                                ? "<gray>Max streak bonus: <#10b981>+" + formatPct(config.maxStreakBonus()) + "</#10b981>"
+                                : "<gray>Thưởng tối đa: <#10b981>+" + formatPct(config.maxStreakBonus()) + "</#10b981>",
                         DIVIDER
                 ),
                 msg,
@@ -295,15 +376,21 @@ public final class QuestMenuGui {
             double bonus = Math.min(day * config.streakBonusPerDay(), config.maxStreakBonus());
             Material mat = reached ? Material.GOLD_BLOCK : (next ? Material.GOLD_INGOT : Material.IRON_INGOT);
             String state = reached
-                    ? "<#10b981><bold>✔ Đã đạt mốc</bold></#10b981>"
-                    : (next ? "<#facc15><bold>▸ Mốc tiếp theo</bold></#facc15>" : "<gray>Chưa mở khóa</gray>");
+                    ? (en ? "<#10b981><bold>✔ Reached</bold></#10b981>" : "<#10b981><bold>✔ Đã đạt mốc</bold></#10b981>")
+                    : (next
+                            ? (en ? "<#facc15><bold>▸ Next milestone</bold></#facc15>" : "<#facc15><bold>▸ Mốc tiếp theo</bold></#facc15>")
+                            : (en ? "<gray>Locked</gray>" : "<gray>Chưa mở khóa</gray>"));
             inv.setItem(slot, item(
                     mat,
-                    (reached ? "<#10b981>" : (next ? "<#facc15>" : "<gray>")) + "<bold>Ngày " + day + "</bold>",
+                    (reached ? "<#10b981>" : (next ? "<#facc15>" : "<gray>")) + "<bold>" + (en ? "Day " : "Ngày ") + day + "</bold>",
                     List.of(
                             DIVIDER,
-                            "<gray>Hệ số thưởng Streak: <#38bdf8>+" + formatPct(bonus) + "</#38bdf8>",
-                            "<gray>Tương đương: <gold>x" + String.format(Locale.US, "%.2f", 1.0 + bonus) + "</gold>",
+                            en
+                                    ? "<gray>Streak bonus: <#38bdf8>+" + formatPct(bonus) + "</#38bdf8>"
+                                    : "<gray>Hệ số thưởng Streak: <#38bdf8>+" + formatPct(bonus) + "</#38bdf8>",
+                            en
+                                    ? "<gray>Multiplier: <gold>x" + String.format(Locale.US, "%.2f", 1.0 + bonus) + "</gold>"
+                                    : "<gray>Tương đương: <gold>x" + String.format(Locale.US, "%.2f", 1.0 + bonus) + "</gold>",
                             DIVIDER,
                             state
                     ),
@@ -312,19 +399,22 @@ public final class QuestMenuGui {
             ));
         }
 
-        inv.setItem(QuestMenuLayout.BACK_SLOT, backButton(msg));
+        inv.setItem(QuestMenuLayout.BACK_SLOT, backButton(msg, en));
         return inv;
     }
 
     public Inventory buildMultiplierBreakdown(Player player, PlayerSession session, QuestFilterMode filterMode) {
         McQuestConfig config = plugin.ecoConfig();
         MessageService msg = plugin.messageService();
+        boolean en = "en".equalsIgnoreCase(config.language());
 
         QuestMenuHolder holder = new QuestMenuHolder(player.getUniqueId(), QuestMenuView.MULTIPLIER_BREAKDOWN, filterMode, Map.of());
         Inventory inv = Bukkit.createInventory(
                 holder,
                 QuestMenuLayout.OVERVIEW_SIZE,
-                msg.parseRich("<gradient:#a855f7:#38bdf8><bold>✦ Phân Tích Hệ Số Thưởng</bold></gradient>")
+                msg.parseRich(en
+                        ? "<gradient:#a855f7:#38bdf8><bold>✦ Multiplier Breakdown</bold></gradient>"
+                        : "<gradient:#a855f7:#38bdf8><bold>✦ Phân Tích Hệ Số Thưởng</bold></gradient>")
         );
         holder.bindInventory(inv);
 
@@ -339,12 +429,12 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.DIFF_CARD_SLOT, item(
                 Material.DIAMOND_PICKAXE,
-                "<#facc15><bold>1. Hệ Số Độ Khó</bold></#facc15>",
+                en ? "<#facc15><bold>1. Difficulty Multiplier</bold></#facc15>" : "<#facc15><bold>1. Hệ Số Độ Khó</bold></#facc15>",
                 List.of(
                         DIVIDER,
-                        "<green>Dễ:</green> <white>x" + fmt2(config.difficultyMultiplier(QuestDifficulty.EASY)) + "</white>",
-                        "<gold>Trung bình:</gold> <white>x" + fmt2(config.difficultyMultiplier(QuestDifficulty.MEDIUM)) + "</white>",
-                        "<red>Khó:</red> <white>x" + fmt2(config.difficultyMultiplier(QuestDifficulty.HARD)) + "</white>",
+                        (en ? "<green>Easy:</green> " : "<green>Dễ:</green> ") + "<white>x" + fmt2(config.difficultyMultiplier(QuestDifficulty.EASY)) + "</white>",
+                        (en ? "<gold>Medium:</gold> " : "<gold>Trung bình:</gold> ") + "<white>x" + fmt2(config.difficultyMultiplier(QuestDifficulty.MEDIUM)) + "</white>",
+                        (en ? "<red>Hard:</red> " : "<red>Khó:</red> ") + "<white>x" + fmt2(config.difficultyMultiplier(QuestDifficulty.HARD)) + "</white>",
                         DIVIDER
                 ),
                 msg,
@@ -353,12 +443,18 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.STREAK_CARD_SLOT, item(
                 Material.BLAZE_POWDER,
-                "<#f97316><bold>2. Hệ Số Streak</bold></#f97316>",
+                en ? "<#f97316><bold>2. Streak Multiplier</bold></#f97316>" : "<#f97316><bold>2. Hệ Số Streak</bold></#f97316>",
                 List.of(
                         DIVIDER,
-                        "<gray>Chuỗi hiện tại: <yellow>" + session.profile().streakCount() + " ngày</yellow>",
-                        "<gray>Hệ số áp dụng: <#10b981>x" + fmt2(streakMult) + "</#10b981>",
-                        "<gray>Trần bonus Streak: <white>+" + formatPct(config.maxStreakBonus()) + "</white>",
+                        en
+                                ? "<gray>Current streak: <yellow>" + session.profile().streakCount() + " day(s)</yellow>"
+                                : "<gray>Chuỗi hiện tại: <yellow>" + session.profile().streakCount() + " ngày</yellow>",
+                        en
+                                ? "<gray>Applied multiplier: <#10b981>x" + fmt2(streakMult) + "</#10b981>"
+                                : "<gray>Hệ số áp dụng: <#10b981>x" + fmt2(streakMult) + "</#10b981>",
+                        en
+                                ? "<gray>Streak bonus cap: <white>+" + formatPct(config.maxStreakBonus()) + "</white>"
+                                : "<gray>Trần bonus Streak: <white>+" + formatPct(config.maxStreakBonus()) + "</white>",
                         DIVIDER
                 ),
                 msg,
@@ -367,11 +463,15 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.BOOST_CARD_SLOT, item(
                 Material.AMETHYST_SHARD,
-                "<light_purple><bold>3. Booster Quyền</bold></light_purple>",
+                en ? "<light_purple><bold>3. Permission Booster</bold></light_purple>" : "<light_purple><bold>3. Booster Quyền</bold></light_purple>",
                 List.of(
                         DIVIDER,
-                        "<gray>Mức cao nhất của bạn: <light_purple>x" + fmt2(booster) + "</light_purple>",
-                        "<gray>Quyền hỗ trợ: <white>mcquest.boost.&lt;tier&gt;</white>",
+                        en
+                                ? "<gray>Highest active tier: <light_purple>x" + fmt2(booster) + "</light_purple>"
+                                : "<gray>Mức cao nhất của bạn: <light_purple>x" + fmt2(booster) + "</light_purple>",
+                        en
+                                ? "<gray>Permission node: <white>mcquest.boost.&lt;tier&gt;</white>"
+                                : "<gray>Quyền hỗ trợ: <white>mcquest.boost.&lt;tier&gt;</white>",
                         DIVIDER
                 ),
                 msg,
@@ -380,13 +480,21 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.ANTI_INFLATION_CARD_SLOT, item(
                 Material.SHIELD,
-                "<#38bdf8><bold>4. Chống Lạm Phát</bold></#38bdf8>",
+                en ? "<#38bdf8><bold>4. Anti-Inflation</bold></#38bdf8>" : "<#38bdf8><bold>4. Chống Lạm Phát</bold></#38bdf8>",
                 List.of(
                         DIVIDER,
-                        "<gray>Số lần đã nhận chu kỳ: <white>" + claims + "</white>",
-                        "<gray>Hệ số giảm dần: <yellow>x" + fmt2(dimFactor) + "</yellow>",
-                        "<gray>Sàn tối thiểu: <white>x" + fmt2(config.diminishingMinFactor()) + "</white>",
-                        "<gray>Trần tổng tối đa: <gold>x" + fmt2(config.maxTotalMultiplier()) + "</gold>",
+                        en
+                                ? "<gray>Claims this cycle: <white>" + claims + "</white>"
+                                : "<gray>Số lần đã nhận chu kỳ: <white>" + claims + "</white>",
+                        en
+                                ? "<gray>Diminishing factor: <yellow>x" + fmt2(dimFactor) + "</yellow>"
+                                : "<gray>Hệ số giảm dần: <yellow>x" + fmt2(dimFactor) + "</yellow>",
+                        en
+                                ? "<gray>Minimum floor: <white>x" + fmt2(config.diminishingMinFactor()) + "</white>"
+                                : "<gray>Sàn tối thiểu: <white>x" + fmt2(config.diminishingMinFactor()) + "</white>",
+                        en
+                                ? "<gray>Global max cap: <gold>x" + fmt2(config.maxTotalMultiplier()) + "</gold>"
+                                : "<gray>Trần tổng tối đa: <gold>x" + fmt2(config.maxTotalMultiplier()) + "</gold>",
                         DIVIDER
                 ),
                 msg,
@@ -399,35 +507,42 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.SUMMARY_BEACON_SLOT, item(
                 Material.BEACON,
-                "<gradient:#10b981:#38bdf8><bold>Tổng Hợp Thực Nhận Hiện Tại</bold></gradient>",
+                en
+                        ? "<gradient:#10b981:#38bdf8><bold>Effective Multiplier Summary</bold></gradient>"
+                        : "<gradient:#10b981:#38bdf8><bold>Tổng Hợp Thực Nhận Hiện Tại</bold></gradient>",
                 List.of(
                         DIVIDER,
-                        "<green>Dễ:</green> <gold>x" + fmt2(easyFinal) + "</gold>",
-                        "<gold>Trung bình:</gold> <gold>x" + fmt2(medFinal) + "</gold>",
-                        "<red>Khó:</red> <gold>x" + fmt2(hardFinal) + "</gold>",
+                        (en ? "<green>Easy:</green> " : "<green>Dễ:</green> ") + "<gold>x" + fmt2(easyFinal) + "</gold>",
+                        (en ? "<gold>Medium:</gold> " : "<gold>Trung bình:</gold> ") + "<gold>x" + fmt2(medFinal) + "</gold>",
+                        (en ? "<red>Hard:</red> " : "<red>Khó:</red> ") + "<gold>x" + fmt2(hardFinal) + "</gold>",
                         DIVIDER
                 ),
                 msg,
                 true
         ));
 
-        inv.setItem(QuestMenuLayout.BACK_SLOT, backButton(msg));
+        inv.setItem(QuestMenuLayout.BACK_SLOT, backButton(msg, en));
         return inv;
     }
 
     public Inventory buildConfirmReroll(Player player, PlayerSession session, QuestCycleType cycleType, QuestFilterMode filterMode) {
         McQuestConfig config = plugin.ecoConfig();
         MessageService msg = plugin.messageService();
+        boolean en = "en".equalsIgnoreCase(config.language());
         QuestMenuView view = cycleType == QuestCycleType.DAILY
                 ? QuestMenuView.CONFIRM_REROLL_DAILY
                 : QuestMenuView.CONFIRM_REROLL_WEEKLY;
-        String cycleLabel = cycleType == QuestCycleType.DAILY ? "Hằng ngày" : "Hằng tuần";
+        String cycleLabel = en
+                ? (cycleType == QuestCycleType.DAILY ? "Daily" : "Weekly")
+                : (cycleType == QuestCycleType.DAILY ? "Hằng ngày" : "Hằng tuần");
 
         QuestMenuHolder holder = new QuestMenuHolder(player.getUniqueId(), view, filterMode, Map.of());
         Inventory inv = Bukkit.createInventory(
                 holder,
                 QuestMenuLayout.CONFIRM_SIZE,
-                msg.parseRich("<gradient:#f59e0b:#ef4444><bold>↻ Xác Nhận Đổi Mới " + cycleLabel + "</bold></gradient>")
+                msg.parseRich(en
+                        ? "<gradient:#f59e0b:#ef4444><bold>↻ Confirm " + cycleLabel + " Reroll</bold></gradient>"
+                        : "<gradient:#f59e0b:#ef4444><bold>↻ Xác Nhận Đổi Mới " + cycleLabel + "</bold></gradient>")
         );
         holder.bindInventory(inv);
 
@@ -442,13 +557,17 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.CONFIRM_YES_SLOT, item(
                 Material.LIME_CONCRETE,
-                "<#10b981><bold>✔ Xác Nhận Đổi Mới</bold></#10b981>",
+                en ? "<#10b981><bold>✔ Confirm Reroll</bold></#10b981>" : "<#10b981><bold>✔ Xác Nhận Đổi Mới</bold></#10b981>",
                 List.of(
                         DIVIDER,
-                        "<gray>Đổi các nhiệm vụ <white>" + cycleLabel + "</white> đang làm.",
-                        "<gray>Sẽ tiêu tốn <yellow>1 lượt</yellow> đổi mới.",
+                        en
+                                ? "<gray>Replaces active <white>" + cycleLabel + "</white> quests."
+                                : "<gray>Đổi các nhiệm vụ <white>" + cycleLabel + "</white> đang làm.",
+                        en
+                                ? "<gray>Uses <yellow>1 reroll</yellow> token."
+                                : "<gray>Sẽ tiêu tốn <yellow>1 lượt</yellow> đổi mới.",
                         DIVIDER,
-                        "<green>▸ Nhấn để thực hiện</green>"
+                        en ? "<green>▸ Click to confirm</green>" : "<green>▸ Nhấn để thực hiện</green>"
                 ),
                 msg,
                 true
@@ -456,11 +575,15 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.CONFIRM_INFO_SLOT, item(
                 Material.PAPER,
-                "<yellow><bold>Thông Tin Đổi Mới</bold></yellow>",
+                en ? "<yellow><bold>Reroll Info</bold></yellow>" : "<yellow><bold>Thông Tin Đổi Mới</bold></yellow>",
                 List.of(
                         DIVIDER,
-                        "<gray>Nhiệm vụ <green>đã hoàn thành / đã nhận</green> được giữ nguyên.",
-                        "<gray>Lượt còn lại: <#38bdf8>" + remaining + "/" + limit + "</#38bdf8>",
+                        en
+                                ? "<gray><green>Completed / claimed</green> quests are kept."
+                                : "<gray>Nhiệm vụ <green>đã hoàn thành / đã nhận</green> được giữ nguyên.",
+                        en
+                                ? "<gray>Remaining: <#38bdf8>" + remaining + "/" + limit + "</#38bdf8>"
+                                : "<gray>Lượt còn lại: <#38bdf8>" + remaining + "/" + limit + "</#38bdf8>",
                         DIVIDER
                 ),
                 msg,
@@ -469,8 +592,8 @@ public final class QuestMenuGui {
 
         inv.setItem(QuestMenuLayout.CONFIRM_CANCEL_SLOT, item(
                 Material.RED_CONCRETE,
-                "<red><bold>✖ Hủy Bỏ</bold></red>",
-                List.of("<gray>Quay về màn hình nhiệm vụ chính."),
+                en ? "<red><bold>✖ Cancel</bold></red>" : "<red><bold>✖ Hủy Bỏ</bold></red>",
+                List.of(en ? "<gray>Return to the main quest menu." : "<gray>Quay về màn hình nhiệm vụ chính."),
                 msg,
                 false
         ));
@@ -488,12 +611,15 @@ public final class QuestMenuGui {
             McQuestConfig config,
             MessageService msg
     ) {
+        boolean en = "en".equalsIgnoreCase(config.language());
         for (int i = 0; i < slots.length; i++) {
             int slot = slots[i];
             if (i < quests.size()) {
                 inv.setItem(slot, buildQuestItem(player, session, quests.get(i), booster, config, msg));
             } else {
-                inv.setItem(slot, item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, "<dark_gray>· Trống ·</dark_gray>", List.of(), msg, false));
+                inv.setItem(slot, item(Material.LIGHT_GRAY_STAINED_GLASS_PANE,
+                        en ? "<dark_gray>· Empty ·</dark_gray>" : "<dark_gray>· Trống ·</dark_gray>",
+                        List.of(), msg, false));
             }
         }
     }
@@ -516,12 +642,15 @@ public final class QuestMenuGui {
             icon = Material.WRITABLE_BOOK;
         }
 
+        boolean en = "en".equalsIgnoreCase(config.language());
         boolean glint = quest.status() == QuestStatus.COMPLETED;
         String statusLabel = switch (quest.status()) {
-            case ACTIVE -> "<#fbbf24>● Đang thực hiện</#fbbf24>";
-            case COMPLETED -> "<#10b981><bold>✔ Hoàn thành · Nhấn để nhận thưởng!</bold></#10b981>";
-            case CLAIMING -> "<gold>⚠ Đang chờ đối soát admin</gold>";
-            case CLAIMED -> "<gray>✓ Đã nhận thưởng</gray>";
+            case ACTIVE -> en ? "<#fbbf24>● In Progress</#fbbf24>" : "<#fbbf24>● Đang thực hiện</#fbbf24>";
+            case COMPLETED -> en
+                    ? "<#10b981><bold>✔ Completed · Click to claim!</bold></#10b981>"
+                    : "<#10b981><bold>✔ Hoàn thành · Nhấn để nhận thưởng!</bold></#10b981>";
+            case CLAIMING -> en ? "<gold>⚠ Pending admin reconciliation</gold>" : "<gold>⚠ Đang chờ đối soát admin</gold>";
+            case CLAIMED -> en ? "<gray>✓ Claimed</gray>" : "<gray>✓ Đã nhận thưởng</gray>";
         };
 
         double mult = plugin.rewardCalculator().computeTotalMultiplier(
@@ -537,10 +666,10 @@ public final class QuestMenuGui {
         if (!desc.isEmpty()) {
             lore.add("<gray>" + desc + "</gray>");
         }
-        lore.add("<gray>Độ khó: " + difficultyBadge(quest.difficulty()));
+        lore.add((en ? "<gray>Difficulty: " : "<gray>Độ khó: ") + difficultyBadge(quest.difficulty(), en));
         String bar = QuestMenuLayout.progressBarRich(quest.progress(), quest.targetAmount(), 12);
         int pct = QuestMenuLayout.percent(quest.progress(), quest.targetAmount());
-        lore.add("<gray>Tiến độ: " + bar + " <white>" + quest.progress() + "/" + quest.targetAmount() + "</white> <dark_gray>(" + pct + "%)</dark_gray>");
+        lore.add((en ? "<gray>Progress: " : "<gray>Tiến độ: ") + bar + " <white>" + quest.progress() + "/" + quest.targetAmount() + "</white> <dark_gray>(" + pct + "%)</dark_gray>");
 
         if (def != null) {
             lore.add("");
@@ -549,11 +678,15 @@ public final class QuestMenuGui {
             if (maxEst > 0) {
                 String moneyText = Math.abs(maxEst - minEst) < 0.01
                         ? plugin.economyBridge().formatMoney(minEst)
-                        : String.format(Locale.US, "%.0f–%.0f xu", minEst, maxEst);
-                lore.add("<gray>Thưởng động (<#38bdf8>x" + fmt2(mult) + "</#38bdf8>): <gold>" + moneyText + "</gold>");
+                        : plugin.economyBridge().formatMoney(minEst) + " – " + plugin.economyBridge().formatMoney(maxEst);
+                lore.add((en ? "<gray>Dynamic reward (" : "<gray>Thưởng động (")
+                        + "<#38bdf8>x" + fmt2(mult) + "</#38bdf8>): <gold>" + moneyText + "</gold>");
             }
             for (RewardItemSpec rItem : def.reward().items()) {
-                lore.add("<dark_gray>  ▸</dark_gray> <white>" + rItem.amount() + "x " + rItem.material() + "</white>");
+                String itemLabel = rItem.displayName() != null
+                        ? PlainTextComponentSerializer.plainText().serialize(msg.parseRich(rItem.displayName()))
+                        : rItem.material();
+                lore.add("<dark_gray>  ▸</dark_gray> <white>" + rItem.amount() + "x " + itemLabel + "</white>");
             }
         }
         lore.add(DIVIDER);
@@ -567,25 +700,26 @@ public final class QuestMenuGui {
         return item(icon, title, lore, msg, glint);
     }
 
-    private String formatFilterOption(QuestFilterMode option, QuestFilterMode current) {
+    private String formatFilterOption(QuestFilterMode option, QuestFilterMode current, String language) {
+        boolean en = "en".equalsIgnoreCase(language);
         return option == current
-                ? "<#10b981>▸ " + option.labelVi() + " (đang chọn)</#10b981>"
-                : "<dark_gray>  • " + option.labelVi() + "</dark_gray>";
+                ? "<#10b981>▸ " + option.label(language) + (en ? " (selected)</#10b981>" : " (đang chọn)</#10b981>")
+                : "<dark_gray>  • " + option.label(language) + "</dark_gray>";
     }
 
-    private String difficultyBadge(QuestDifficulty diff) {
+    private String difficultyBadge(QuestDifficulty diff, boolean en) {
         return switch (diff) {
-            case EASY -> "<#10b981>[DỄ]</#10b981>";
-            case MEDIUM -> "<#fbbf24>[TRUNG BÌNH]</#fbbf24>";
-            case HARD -> "<#ef4444>[KHÓ]</#ef4444>";
+            case EASY -> en ? "<#10b981>[EASY]</#10b981>" : "<#10b981>[DỄ]</#10b981>";
+            case MEDIUM -> en ? "<#fbbf24>[MEDIUM]</#fbbf24>" : "<#fbbf24>[TRUNG BÌNH]</#fbbf24>";
+            case HARD -> en ? "<#ef4444>[HARD]</#ef4444>" : "<#ef4444>[KHÓ]</#ef4444>";
         };
     }
 
-    private ItemStack backButton(MessageService msg) {
+    private ItemStack backButton(MessageService msg, boolean en) {
         return item(
                 Material.ARROW,
-                "<yellow><bold>← Quay Lại Tổng Quan</bold></yellow>",
-                List.of("<gray>Nhấn để quay về menu nhiệm vụ."),
+                en ? "<yellow><bold>← Back to Overview</bold></yellow>" : "<yellow><bold>← Quay Lại Tổng Quan</bold></yellow>",
+                List.of(en ? "<gray>Click to return to the quest menu." : "<gray>Nhấn để quay về menu nhiệm vụ."),
                 msg,
                 false
         );

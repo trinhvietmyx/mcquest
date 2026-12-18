@@ -6,6 +6,7 @@ import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
 import com.mcquest.model.QuestDifficulty;
 import com.mcquest.model.QuestStatus;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.ResultSet;
 import java.sql.Statement;
@@ -84,5 +85,20 @@ class SqliteQuestRepositoryTest {
             assertEquals(17, restoredQuests.get(0).progress());
             db.flushAndClose(Duration.ofSeconds(2));
         }
+    }
+
+    @Test
+    void prunesOldBackupsKeepingNewest(@TempDir Path dir) throws Exception {
+        Path b1 = Files.writeString(dir.resolve("mcquest-backup-20261201-010000.db"), "1");
+        Path b2 = Files.writeString(dir.resolve("mcquest-backup-20261202-010000.db"), "2");
+        Path b3 = Files.writeString(dir.resolve("mcquest-backup-20261203-010000.db"), "3");
+        Path unrelated = Files.writeString(dir.resolve("notes.txt"), "keep");
+
+        int deleted = DatabaseManager.pruneOldBackups(dir, 2);
+        assertEquals(1, deleted);
+        assertFalse(Files.exists(b1));
+        assertTrue(Files.exists(b2));
+        assertTrue(Files.exists(b3));
+        assertTrue(Files.exists(unrelated));
     }
 }

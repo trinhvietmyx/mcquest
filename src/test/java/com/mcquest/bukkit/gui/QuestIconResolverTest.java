@@ -27,5 +27,10 @@ class QuestIconResolverTest {
         assertEquals("SWEET_BERRIES", QuestIconResolver.resolveMaterialName(ObjectiveType.HARVEST_CROP, "SWEET_BERRY_BUSH", QuestStatus.ACTIVE));
         assertEquals("CLOCK", QuestIconResolver.resolveMaterialName(ObjectiveType.PLAYTIME_MINUTES, "ONLINE", QuestStatus.ACTIVE));
         assertEquals("ENCHANTED_BOOK", QuestIconResolver.resolveMaterialName(ObjectiveType.CUSTOM, "BOSS", QuestStatus.ACTIVE));
+
+        // Multi-target and #TAG mappings
+        assertEquals("OAK_LOG", QuestIconResolver.resolveMaterialName(ObjectiveType.BREAK_BLOCK, "#LOGS", QuestStatus.ACTIVE));
+        assertEquals("IRON_ORE", QuestIconResolver.resolveMaterialName(ObjectiveType.BREAK_BLOCK, "#ORES", QuestStatus.ACTIVE));
+        assertEquals("BIRCH_LOG", QuestIconResolver.resolveMaterialName(ObjectiveType.BREAK_BLOCK, "BIRCH_LOG,OAK_LOG", QuestStatus.ACTIVE));
     }
 }

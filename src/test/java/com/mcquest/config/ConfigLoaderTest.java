@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,6 +35,8 @@ class ConfigLoaderTest {
         assertTrue(bundle.config().trackPistonMoves());
         assertTrue(bundle.config().ignoreAfkPlaytime());
         assertEquals(300, bundle.config().afkTimeoutSeconds());
+        assertEquals(750, bundle.config().progressFeedbackCooldownMs());
+        assertEquals(10, bundle.config().maxRetainedBackups());
         assertTrue(bundle.warnings().isEmpty());
     }
 
@@ -57,6 +60,78 @@ class ConfigLoaderTest {
         assertTrue(bundle.config().trackPistonMoves());
         assertTrue(bundle.config().ignoreAfkPlaytime());
         assertEquals(300, bundle.config().afkTimeoutSeconds());
+        assertEquals(750, bundle.config().progressFeedbackCooldownMs());
+        assertEquals(10, bundle.config().maxRetainedBackups());
+    }
+
+    @Test
+    void rejectsInvalidFeedbackCooldownAndBackupRetention(@TempDir Path dir) throws IOException {
+        Path configPath = dir.resolve("config.yml");
+        Files.writeString(configPath, """
+                language: en
+                gui:
+                  progress-feedback-cooldown-ms: 99999
+                backup:
+                  max-retained-files: -2
+                """);
+        Path questsPath = copyResource("/quests.yml", dir.resolve("quests.yml"));
+
+        ConfigValidationException ex = assertThrows(
+                ConfigValidationException.class,
+                () -> new ConfigLoader().load(configPath, questsPath)
+        );
+        String joined = String.join("\n", ex.errors());
+        assertTrue(joined.contains("gui.progress-feedback-cooldown-ms"));
+        assertTrue(joined.contains("backup.max-retained-files"));
+    }
+
+    @Test
+    void parsesMultiTargetsAndRichCustomRewardItems(@TempDir Path dir) throws IOException {
+        Path configPath = dir.resolve("config.yml");
+        Files.writeString(configPath, "language: en\n");
+        Path questsPath = dir.resolve("quests.yml");
+        Files.writeString(questsPath, """
+                quests:
+                  custom_logger:
+                    name: "Master Logger"
+                    description: "Chop any log."
+                    cycle: DAILY
+                    difficulty: MEDIUM
+                    weight: 10
+                    objective:
+                      type: BREAK_BLOCK
+                      targets:
+                        - "#LOGS"
+                        - "BAMBOO_BLOCK"
+                      amount: 16
+                    reward:
+                      money-min: 200
+                      money-max: 300
+                      items:
+                        - "BREAD:4"
+                        - material: IRON_AXE
+                          amount: 1
+                          name: "<gold>Lumberjack Axe</gold>"
+                          lore:
+                            - "<gray>Quest reward</gray>"
+                          enchantments:
+                            efficiency: 3
+                          custom-model-data: 1001
+                """);
+
+        ConfigLoader.LoadedBundle bundle = new ConfigLoader().load(configPath, questsPath);
+        assertEquals("<gradient:#10b981:#f59e0b><bold>✦ MCQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Survival Quests</gray>",
+                bundle.config().guiTitle());
+        var def = bundle.pool().findById("custom_logger").orElseThrow();
+        assertEquals("#LOGS,BAMBOO_BLOCK", def.objective().target());
+        assertEquals(2, def.reward().items().size());
+        var rich = def.reward().items().get(1);
+        assertEquals("IRON_AXE", rich.material());
+        assertEquals("<gold>Lumberjack Axe</gold>", rich.displayName());
+        assertEquals(List.of("<gray>Quest reward</gray>"), rich.lore());
+        assertEquals(3, rich.enchantments().get("efficiency"));
+        assertEquals(1001, rich.customModelData());
+        assertTrue(rich.hasCustomMeta());
     }
 
     @Test

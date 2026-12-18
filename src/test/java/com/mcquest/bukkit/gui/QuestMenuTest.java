@@ -1,5 +1,6 @@
 package com.mcquest.bukkit.gui;
 
+import com.mcquest.bukkit.hud.QuestFeedbackService;
 import com.mcquest.model.QuestStatus;
 import java.time.Duration;
 import java.util.Map;
@@ -34,6 +35,12 @@ class QuestMenuTest {
         assertTrue(QuestMenuLayout.progressBarRich(6, 10, 12).contains("<#fbbf24>"));
         assertTrue(QuestMenuLayout.progressBarRich(10, 10, 12).contains("<#10b981>"));
         assertEquals("2 giờ 15 phút", QuestMenuLayout.formatDuration(Duration.ofMinutes(135)));
+        assertEquals("2h 15m", QuestMenuLayout.formatDuration(Duration.ofMinutes(135), "en"));
+        assertEquals("1d 3h", QuestMenuLayout.formatDuration(Duration.ofHours(27), "en"));
+        assertEquals("All", QuestFilterMode.ALL.label("en"));
+        assertEquals("Active", QuestFilterMode.ACTIVE.label("en"));
+        assertEquals("Ready", QuestFilterMode.COMPLETED.label("en"));
+        assertEquals("Tất cả", QuestFilterMode.ALL.label("vi"));
 
         // Filter cycling & status matching
         assertEquals(QuestFilterMode.ACTIVE, QuestFilterMode.ALL.next());
@@ -59,5 +66,21 @@ class QuestMenuTest {
         assertEquals(42L, holder.questRowIdAt(10).orElseThrow());
         assertEquals(99L, holder.questRowIdAt(28).orElseThrow());
         assertTrue(holder.questRowIdAt(4).isEmpty());
+
+        // Feedback toggle & cooldown pure helpers
+        QuestFeedbackService feedback = new QuestFeedbackService(null);
+        assertTrue(feedback.isSoundEnabledFor(uuid));
+        assertTrue(feedback.isBossbarEnabledFor(uuid));
+        assertFalse(feedback.toggleSound(uuid));
+        assertFalse(feedback.isSoundEnabledFor(uuid));
+        assertTrue(feedback.toggleSound(uuid));
+        assertFalse(feedback.toggleBossbar(uuid));
+        assertFalse(feedback.isBossbarEnabledFor(uuid));
+        assertTrue(feedback.shouldEmitProgressFeedback(uuid, 1000L, 750, false));
+        assertFalse(feedback.shouldEmitProgressFeedback(uuid, 1500L, 750, false));
+        assertTrue(feedback.shouldEmitProgressFeedback(uuid, 1600L, 750, true)); // completion bypasses cooldown
+        assertTrue(feedback.shouldEmitProgressFeedback(uuid, 2400L, 750, false));
+        feedback.onPlayerQuit(uuid);
+        assertTrue(feedback.isBossbarEnabledFor(uuid));
     }
 }

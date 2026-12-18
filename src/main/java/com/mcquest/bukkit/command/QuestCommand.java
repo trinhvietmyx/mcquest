@@ -98,9 +98,32 @@ public final class QuestCommand implements CommandExecutor, TabCompleter {
                 plugin.rerollCycle(player, cycle.get(), false);
                 return true;
             }
+            case "toggle" -> {
+                if (args.length < 2) {
+                    player.sendMessage(plugin.messageService().format("admin-invalid-usage",
+                            Map.of("usage", "/quest toggle <sound|bossbar>")));
+                    return true;
+                }
+                String opt = args[1].toLowerCase(Locale.ROOT);
+                if (opt.equals("sound") || opt.equals("sounds") || opt.equals("amthanh")) {
+                    boolean enabled = plugin.feedback().toggleSound(player.getUniqueId());
+                    player.sendMessage(plugin.messageService().format(
+                            enabled ? "toggle-sound-on" : "toggle-sound-off", Map.of()));
+                    return true;
+                }
+                if (opt.equals("bossbar") || opt.equals("bar") || opt.equals("hud")) {
+                    boolean enabled = plugin.feedback().toggleBossbar(player.getUniqueId());
+                    player.sendMessage(plugin.messageService().format(
+                            enabled ? "toggle-bossbar-on" : "toggle-bossbar-off", Map.of()));
+                    return true;
+                }
+                player.sendMessage(plugin.messageService().format("admin-invalid-usage",
+                        Map.of("usage", "/quest toggle <sound|bossbar>")));
+                return true;
+            }
             default -> {
                 player.sendMessage(plugin.messageService().format("admin-invalid-usage",
-                        Map.of("usage", "/quest [claim [id]|info|streak|reroll <daily|weekly>]")));
+                        Map.of("usage", "/quest [claim [id]|info|streak|reroll <daily|weekly>|toggle <sound|bossbar>]")));
                 return true;
             }
         }
@@ -133,10 +156,13 @@ public final class QuestCommand implements CommandExecutor, TabCompleter {
             return List.of();
         }
         if (args.length == 1) {
-            return filterPrefix(List.of("claim", "info", "streak", "reroll"), args[0]);
+            return filterPrefix(List.of("claim", "info", "streak", "reroll", "toggle"), args[0]);
         }
         if (args.length == 2 && "reroll".equalsIgnoreCase(args[0])) {
             return filterPrefix(List.of("daily", "weekly"), args[1]);
+        }
+        if (args.length == 2 && "toggle".equalsIgnoreCase(args[0])) {
+            return filterPrefix(List.of("sound", "bossbar"), args[1]);
         }
         if (args.length == 2 && "claim".equalsIgnoreCase(args[0]) && sender instanceof Player player) {
             Optional<PlayerSession> sessionOpt = plugin.sessionManager().get(player.getUniqueId());

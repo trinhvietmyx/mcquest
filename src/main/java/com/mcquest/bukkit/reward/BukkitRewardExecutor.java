@@ -13,11 +13,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
 
 /**
  * Executes reward delivery on the Paper main thread (Vault money, items, sanitized commands, custom providers).
@@ -73,7 +79,7 @@ public final class BukkitRewardExecutor {
             while (remaining > 0) {
                 int batch = Math.min(remaining, maxStack);
                 remaining -= batch;
-                ItemStack stack = new ItemStack(mat, batch);
+                ItemStack stack = buildItemStack(itemSpec, mat, batch);
                 Map<Integer, ItemStack> overflow = player.getInventory().addItem(stack);
                 if (!overflow.isEmpty()) {
                     droppedAny = true;
@@ -101,16 +107,52 @@ public final class BukkitRewardExecutor {
         }
     }
 
+    private ItemStack buildItemStack(RewardItemSpec spec, Material mat, int amount) {
+        ItemStack stack = new ItemStack(mat, amount);
+        if (!spec.hasCustomMeta()) {
+            return stack;
+        }
+        ItemMeta meta = stack.getItemMeta();
+        if (meta == null) {
+            return stack;
+        }
+        if (spec.displayName() != null) {
+            meta.displayName(plugin.messageService().parseRich("<!italic>" + spec.displayName()));
+        }
+        if (!spec.lore().isEmpty()) {
+            List<Component> lore = new ArrayList<>(spec.lore().size());
+            for (String line : spec.lore()) {
+                lore.add(plugin.messageService().parseRich("<!italic>" + line));
+            }
+            meta.lore(lore);
+        }
+        for (Map.Entry<String, Integer> entry : spec.enchantments().entrySet()) {
+            Enchantment ench = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(entry.getKey()));
+            if (ench != null) {
+                meta.addEnchant(ench, entry.getValue(), true);
+            }
+        }
+        if (spec.customModelData() != null) {
+            meta.setCustomModelData(spec.customModelData());
+        }
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
     public String describeReward(ComputedReward reward) {
         List<String> parts = new ArrayList<>();
         if (reward.moneyAmount() > 0) {
             parts.add(economyBridge.formatMoney(reward.moneyAmount()));
         }
         for (RewardItemSpec item : reward.items()) {
-            parts.add(item.amount() + "x " + item.material());
+            String label = item.displayName() != null
+                    ? PlainTextComponentSerializer.plainText().serialize(plugin.messageService().parseRich(item.displayName()))
+                    : item.material();
+            parts.add(item.amount() + "x " + label);
         }
         if (parts.isEmpty() && !reward.commands().isEmpty()) {
-            parts.add(reward.commands().size() + " phần thưởng đặc biệt");
+            boolean en = "en".equalsIgnoreCase(plugin.ecoConfig().language());
+            parts.add(reward.commands().size() + (en ? " special reward(s)" : " phần thưởng đặc biệt"));
         }
         return String.join(", ", parts);
     }

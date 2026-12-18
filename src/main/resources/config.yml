@@ -51,3 +51,7 @@ gui:
   bossbar-enabled: true
   bossbar-duration-seconds: 4
   title-on-complete: true
+  progress-feedback-cooldown-ms: 750
+
+backup:
+  max-retained-files: 10

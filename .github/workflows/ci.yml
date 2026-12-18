@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, test, and verify traceability
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build and run JUnit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew clean test jar paperTestJar --no-daemon
+
+      - name: Run verification gate self-test and traceability checks
+        run: |
+          node scripts/verify-selftest.mjs
+          node scripts/verify.mjs --skip-gradle

@@ -19,7 +19,7 @@ public final class QuestIconResolver {
             return "LIME_DYE";
         }
 
-        String target = targetKey == null ? "" : targetKey.trim().toUpperCase(Locale.ROOT);
+        String target = normalizeTargetToken(targetKey);
         if (type == null) {
             return "PAPER";
         }
@@ -65,6 +65,22 @@ public final class QuestIconResolver {
             };
             case PLAYTIME_MINUTES -> "CLOCK";
             case CUSTOM -> "ENCHANTED_BOOK";
+        };
+    }
+
+    private static String normalizeTargetToken(String rawTarget) {
+        if (rawTarget == null || rawTarget.isBlank()) {
+            return "";
+        }
+        String first = rawTarget.split(",", 2)[0].trim().toUpperCase(Locale.ROOT);
+        return switch (first) {
+            case "#LOGS" -> "OAK_LOG";
+            case "#ORES" -> "IRON_ORE";
+            case "#PLANKS" -> "OAK_PLANKS";
+            case "#WOOL" -> "WHITE_WOOL";
+            case "#CROPS" -> "WHEAT";
+            case "#FISHES" -> "COD";
+            default -> first;
         };
     }
 }

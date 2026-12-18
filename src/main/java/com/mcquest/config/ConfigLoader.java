@@ -166,8 +166,10 @@ public final class ConfigLoader {
             errors.add("config.yml: anti-exploit.afk-timeout-seconds must be between 30 and 86400");
         }
         int playtimeInterval = positiveInt(yaml, "playtime.check-interval-seconds", 60, 5, errors);
-        String guiTitle = yaml.getString("gui.title",
-                "<gradient:#10b981:#f59e0b><bold>✦ MCQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>");
+        String defaultGuiTitle = "en".equals(language)
+                ? "<gradient:#10b981:#f59e0b><bold>✦ MCQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Survival Quests</gray>"
+                : "<gradient:#10b981:#f59e0b><bold>✦ MCQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>";
+        String guiTitle = yaml.getString("gui.title", defaultGuiTitle);
         if (guiTitle.isBlank()) {
             errors.add("config.yml: gui.title cannot be blank");
         }
@@ -178,6 +180,14 @@ public final class ConfigLoader {
             errors.add("config.yml: gui.bossbar-duration-seconds must be between 1 and 30");
         }
         boolean titleOnComplete = yaml.getBoolean("gui.title-on-complete", true);
+        int progressFeedbackCooldownMs = yaml.getInt("gui.progress-feedback-cooldown-ms", 750);
+        if (progressFeedbackCooldownMs < 0 || progressFeedbackCooldownMs > 10000) {
+            errors.add("config.yml: gui.progress-feedback-cooldown-ms must be between 0 and 10000");
+        }
+        int maxRetainedBackups = yaml.getInt("backup.max-retained-files", 10);
+        if (maxRetainedBackups < 0 || maxRetainedBackups > 1000) {
+            errors.add("config.yml: backup.max-retained-files must be between 0 and 1000");
+        }
 
         if (!errors.isEmpty()) {
             return null;
@@ -216,7 +226,9 @@ public final class ConfigLoader {
                 ignoreCreative,
                 trackPistonMoves,
                 ignoreAfkPlaytime,
-                afkTimeoutSeconds
+                afkTimeoutSeconds,
+                progressFeedbackCooldownMs,
+                maxRetainedBackups
         );
     }
 
@@ -270,7 +282,19 @@ public final class ConfigLoader {
                 objType = ObjectiveType.fromConfig(objTypeRaw);
             }
 
-            String objTarget = qSec.getString("objective.target", "").trim().toUpperCase(Locale.ROOT);
+            List<String> targetList = qSec.getStringList("objective.targets");
+            String objTarget;
+            if (!targetList.isEmpty()) {
+                List<String> normalizedTokens = new ArrayList<>();
+                for (String token : targetList) {
+                    if (token != null && !token.trim().isEmpty()) {
+                        normalizedTokens.add(token.trim().toUpperCase(Locale.ROOT));
+                    }
+                }
+                objTarget = String.join(",", normalizedTokens);
+            } else {
+                objTarget = qSec.getString("objective.target", "").trim().toUpperCase(Locale.ROOT);
+            }
             if (objTarget.isEmpty()) {
                 errors.add(prefix + ".objective.target is required");
             }
@@ -287,32 +311,17 @@ public final class ConfigLoader {
             }
 
             List<RewardItemSpec> items = new ArrayList<>();
-            for (String itemRaw : qSec.getStringList("reward.items")) {
-                String[] parts = itemRaw.split(":", 2);
-                if (parts.length != 2) {
-                    errors.add(prefix + ".reward.items invalid entry '" + itemRaw + "', expected MATERIAL:AMOUNT");
-                    continue;
+            List<?> rawItems = qSec.getList("reward.items");
+            if (rawItems != null) {
+                for (Object rawEntry : rawItems) {
+                    if (rawEntry instanceof String itemRaw) {
+                        parseLegacyRewardItem(itemRaw, prefix, items, errors);
+                    } else if (rawEntry instanceof Map<?, ?> mapEntry) {
+                        parseRichRewardItem(mapEntry, prefix, items, errors);
+                    } else if (rawEntry != null) {
+                        errors.add(prefix + ".reward.items invalid entry '" + rawEntry + "'");
+                    }
                 }
-                String matName = parts[0].trim().toUpperCase(Locale.ROOT);
-                Material mat = Material.matchMaterial(matName);
-                boolean validItem = mat != null && mat != Material.AIR && !mat.name().startsWith("LEGACY_")
-                        && (org.bukkit.Bukkit.getServer() == null || mat.isItem());
-                if (!validItem) {
-                    errors.add(prefix + ".reward.items unknown item material '" + matName + "'");
-                    continue;
-                }
-                int qty;
-                try {
-                    qty = Integer.parseInt(parts[1].trim());
-                } catch (NumberFormatException ex) {
-                    errors.add(prefix + ".reward.items invalid amount in '" + itemRaw + "'");
-                    continue;
-                }
-                if (qty <= 0) {
-                    errors.add(prefix + ".reward.items amount must be > 0 in '" + itemRaw + "'");
-                    continue;
-                }
-                items.add(new RewardItemSpec(mat.name(), qty));
             }
 
             List<String> commands = qSec.getStringList("reward.commands");
@@ -335,6 +344,119 @@ public final class ConfigLoader {
             warnings.add("quests.yml: quest pool is empty");
         }
         return new QuestPoolConfig(result);
+    }
+
+    private void parseLegacyRewardItem(String itemRaw, String prefix, List<RewardItemSpec> items, List<String> errors) {
+        String[] parts = itemRaw.split(":", 2);
+        if (parts.length != 2) {
+            errors.add(prefix + ".reward.items invalid entry '" + itemRaw + "', expected MATERIAL:AMOUNT");
+            return;
+        }
+        String matName = parts[0].trim().toUpperCase(Locale.ROOT);
+        Material mat = matchValidItemMaterial(matName);
+        if (mat == null) {
+            errors.add(prefix + ".reward.items unknown item material '" + matName + "'");
+            return;
+        }
+        int qty;
+        try {
+            qty = Integer.parseInt(parts[1].trim());
+        } catch (NumberFormatException ex) {
+            errors.add(prefix + ".reward.items invalid amount in '" + itemRaw + "'");
+            return;
+        }
+        if (qty <= 0) {
+            errors.add(prefix + ".reward.items amount must be > 0 in '" + itemRaw + "'");
+            return;
+        }
+        items.add(new RewardItemSpec(mat.name(), qty));
+    }
+
+    private void parseRichRewardItem(Map<?, ?> mapEntry, String prefix, List<RewardItemSpec> items, List<String> errors) {
+        Object matObj = mapEntry.get("material");
+        String matName = matObj == null ? "" : String.valueOf(matObj).trim().toUpperCase(Locale.ROOT);
+        Material mat = matchValidItemMaterial(matName);
+        if (mat == null) {
+            errors.add(prefix + ".reward.items unknown item material '" + matName + "'");
+            return;
+        }
+
+        int qty = 1;
+        Object amountObj = mapEntry.get("amount");
+        if (amountObj != null) {
+            try {
+                qty = Integer.parseInt(String.valueOf(amountObj).trim());
+            } catch (NumberFormatException ex) {
+                errors.add(prefix + ".reward.items invalid amount '" + amountObj + "' for " + matName);
+                return;
+            }
+        }
+        if (qty <= 0) {
+            errors.add(prefix + ".reward.items amount must be > 0 for " + matName);
+            return;
+        }
+
+        Object nameObj = mapEntry.get("name");
+        String displayName = nameObj == null ? null : String.valueOf(nameObj);
+
+        List<String> lore = new ArrayList<>();
+        Object loreObj = mapEntry.get("lore");
+        if (loreObj instanceof List<?> rawLore) {
+            for (Object line : rawLore) {
+                if (line != null) {
+                    lore.add(String.valueOf(line));
+                }
+            }
+        }
+
+        Map<String, Integer> enchantments = new LinkedHashMap<>();
+        Object enchObj = mapEntry.get("enchantments");
+        if (enchObj instanceof Map<?, ?> rawEnch) {
+            for (Map.Entry<?, ?> e : rawEnch.entrySet()) {
+                if (e.getKey() == null) continue;
+                String enchKey = String.valueOf(e.getKey()).trim().toLowerCase(Locale.ROOT);
+                int level;
+                try {
+                    level = Integer.parseInt(String.valueOf(e.getValue()).trim());
+                } catch (NumberFormatException ex) {
+                    errors.add(prefix + ".reward.items invalid enchantment level for '" + enchKey + "'");
+                    continue;
+                }
+                if (level <= 0) {
+                    errors.add(prefix + ".reward.items enchantment level must be > 0 for '" + enchKey + "'");
+                    continue;
+                }
+                enchantments.put(enchKey, level);
+            }
+        }
+
+        Integer customModelData = null;
+        Object cmdObj = mapEntry.get("custom-model-data");
+        if (cmdObj != null) {
+            try {
+                int parsedCmd = Integer.parseInt(String.valueOf(cmdObj).trim());
+                if (parsedCmd < 0) {
+                    errors.add(prefix + ".reward.items custom-model-data must be >= 0 for " + matName);
+                    return;
+                }
+                customModelData = parsedCmd;
+            } catch (NumberFormatException ex) {
+                errors.add(prefix + ".reward.items invalid custom-model-data '" + cmdObj + "' for " + matName);
+                return;
+            }
+        }
+
+        items.add(new RewardItemSpec(mat.name(), qty, displayName, lore, enchantments, customModelData));
+    }
+
+    private Material matchValidItemMaterial(String matName) {
+        if (matName == null || matName.isEmpty()) {
+            return null;
+        }
+        Material mat = Material.matchMaterial(matName);
+        boolean valid = mat != null && mat != Material.AIR && !mat.name().startsWith("LEGACY_")
+                && (org.bukkit.Bukkit.getServer() == null || mat.isItem());
+        return valid ? mat : null;
     }
 
     private int positiveInt(YamlConfiguration yaml, String key, int def, int min, List<String> errors) {

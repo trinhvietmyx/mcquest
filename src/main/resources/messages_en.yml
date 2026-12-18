@@ -29,3 +29,7 @@ admin-reconcile-empty: "<green>No reward claims are stuck in CLAIMING state.</gr
 admin-reconcile-done: "<green>Reconciled claim <token> (<action>).</green>"
 admin-invalid-usage: "<red>Invalid usage! Use: <usage></red>"
 admin-player-not-found: "<red>Player <player> not found.</red>"
+toggle-sound-on: "<green>Quest sound effects <bold>ENABLED</bold>.</green>"
+toggle-sound-off: "<gray>Quest sound effects <bold>DISABLED</bold>.</gray>"
+toggle-bossbar-on: "<green>Quest progress BossBar <bold>ENABLED</bold>.</green>"
+toggle-bossbar-off: "<gray>Quest progress BossBar <bold>DISABLED</bold>.</gray>"

@@ -34,6 +34,12 @@ class MessageServiceTest {
         String enPlain = PlainTextComponentSerializer.plainText().serialize(enComp);
         assertTrue(enPlain.contains("4 day(s)"));
         assertTrue(enPlain.contains("x1.20"));
+
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(vi.format("toggle-sound-off", Map.of())).contains("TẮT"));
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(en.format("toggle-sound-off", Map.of())).contains("DISABLED"));
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(vi.format("toggle-bossbar-on", Map.of())).contains("BẬT"));
+        assertTrue(PlainTextComponentSerializer.plainText().serialize(en.format("toggle-bossbar-on", Map.of())).contains("ENABLED"));
+        assertEquals("fallback", en.raw("non-existent-key", "fallback"));
     }
 
     private Path copyResource(String resource, Path dest) throws IOException {

@@ -9,7 +9,10 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -108,6 +111,32 @@ public final class DatabaseManager implements AutoCloseable {
                 st.execute("VACUUM INTO '" + escaped + "'");
             }
         }
+    }
+
+    /**
+     * Deletes oldest mcquest-backup-*.db files in backupDir so at most maxRetained remain.
+     */
+    public static int pruneOldBackups(Path backupDir, int maxRetained) throws IOException {
+        if (maxRetained <= 0 || backupDir == null || !Files.isDirectory(backupDir)) {
+            return 0;
+        }
+        List<Path> backups;
+        try (Stream<Path> stream = Files.list(backupDir)) {
+            backups = stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String name = p.getFileName().toString();
+                        return name.startsWith("mcquest-backup-") && name.endsWith(".db");
+                    })
+                    .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
+                    .toList();
+        }
+        int deleted = 0;
+        for (int i = maxRetained; i < backups.size(); i++) {
+            Files.deleteIfExists(backups.get(i));
+            deleted++;
+        }
+        return deleted;
     }
 
     public void restoreFrom(Path source) throws SQLException, IOException {
