@@ -4,7 +4,6 @@
 
 <br />
 
-# ✦ MCQuest
 
 **Hệ thống nhiệm vụ hằng ngày, hằng tuần & phần thưởng động tối ưu cho server Minecraft Survival Việt Nam**
 
