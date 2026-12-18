@@ -1,8 +1,3 @@
-[![MCQuest v0.2.0](https://img.shields.io/badge/MCQuest_v0.2.0-10b981?style=flat-square&logo=modrinth&logoColor=white)](CHANGELOG.md)
-[![Last Commit](https://img.shields.io/github/last-commit/trinhvietmyx/mcquest?style=flat-square&color=10b981)](https://github.com/trinhvietmyx/mcquest/commits/main)
-[![Repo Size](https://img.shields.io/github/repo-size/trinhvietmyx/mcquest?style=flat-square&color=3b82f6)](https://github.com/trinhvietmyx/mcquest)
-[![Paper E2E Verified](https://img.shields.io/badge/Paper_E2E-Verified-059669?style=flat-square&logo=testinglibrary&logoColor=white)](docs/TESTING.md)
-
 ![MCQuest Banner](assets/banner.png)
 
 <p>
