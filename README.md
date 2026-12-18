@@ -7,14 +7,16 @@
 
 **Hệ thống nhiệm vụ hằng ngày, hằng tuần & phần thưởng động tối ưu cho server Minecraft Survival Việt Nam**
 
-[![Version](https://img.shields.io/badge/version-0.2.0-10b981?style=for-the-badge)](CHANGELOG.md)
-[![Paper](https://img.shields.io/badge/Paper-1.21.x-38bdf8?style=for-the-badge&logo=minecraft&logoColor=white)](https://papermc.io/)
-[![Java](https://img.shields.io/badge/Java-21%20LTS-f59e0b?style=for-the-badge&logo=openjdk&logoColor=white)](https://adoptium.net/)
-[![Storage](https://img.shields.io/badge/SQLite-WAL%20Async-6366f1?style=for-the-badge&logo=sqlite&logoColor=white)](docs/ARCHITECTURE.md)
-[![Soft--Depend](https://img.shields.io/badge/Hooks-Vault%20%7C%20PAPI-a855f7?style=for-the-badge)](#-placeholderapi)
-[![Tests](https://img.shields.io/badge/Paper%201.21.11%20E2E-Verified-10b981?style=for-the-badge)](docs/TESTING.md)
+<p>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/MCQuest_v0.2.0-10b981?style=flat-square&logo=modrinth&logoColor=white" height="28" alt="MCQuest v0.2.0" /></a>
+  <a href="https://papermc.io/"><img src="https://img.shields.io/badge/Paper_1.21.x-2563eb?style=flat-square&logo=spigotmc&logoColor=white" height="28" alt="Paper 1.21.x" /></a>
+  <a href="https://adoptium.net/"><img src="https://img.shields.io/badge/Java_21-b45309?style=flat-square&logo=openjdk&logoColor=white" height="28" alt="Java 21" /></a>
+  <a href="docs/ARCHITECTURE.md"><img src="https://img.shields.io/badge/SQLite_WAL-003B57?style=flat-square&logo=sqlite&logoColor=white" height="28" alt="SQLite WAL" /></a>
+  <a href="docs/TESTING.md"><img src="https://img.shields.io/badge/Paper_E2E_Verified-059669?style=flat-square&logo=testinglibrary&logoColor=white" height="28" alt="Paper E2E Verified" /></a>
+</p>
 
 [Tính năng](#-tính-năng-nổi-bật) ·
+[Công nghệ](#-công-nghệ-sử-dụng) ·
 [Giao diện 54-Slot](#-giao-diện-in-game-54-slot--hud) ·
 [Phần thưởng Động](#-phần-thưởng-động--chống-lạm-phát) ·
 [Cài đặt](#-cài-đặt-nhanh) ·
@@ -23,6 +25,26 @@
 [Kiến trúc](#-kiến-trúc-hệ-thống)
 
 </div>
+
+---
+
+## 🛠 Công nghệ sử dụng
+
+<p>
+  <img src="https://img.shields.io/badge/Java_21-b45309?style=flat-square&logo=openjdk&logoColor=white" height="28" alt="Java 21" />
+  <img src="https://img.shields.io/badge/Paper_1.21.x-2563eb?style=flat-square&logo=spigotmc&logoColor=white" height="28" alt="Paper 1.21.x" />
+  <img src="https://img.shields.io/badge/Gradle-02303A?style=flat-square&logo=gradle&logoColor=white" height="28" alt="Gradle" />
+  <img src="https://img.shields.io/badge/Kotlin_DSL-7F52FF?style=flat-square&logo=kotlin&logoColor=white" height="28" alt="Kotlin DSL" />
+  <img src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white" height="28" alt="SQLite" />
+  <img src="https://img.shields.io/badge/YAML-CB171E?style=flat-square&logo=yaml&logoColor=white" height="28" alt="YAML" />
+  <br />
+  <img src="https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white" height="28" alt="JUnit 5" />
+  <img src="https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white" height="28" alt="Node.js" />
+  <img src="https://img.shields.io/badge/Vault-d97706?style=flat-square&logo=bitcoin&logoColor=white" height="28" alt="Vault" />
+  <img src="https://img.shields.io/badge/PlaceholderAPI-7c3aed?style=flat-square&logo=codeblocks&logoColor=white" height="28" alt="PlaceholderAPI" />
+  <img src="https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white" height="28" alt="Git" />
+  <img src="https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white" height="28" alt="GitHub" />
+</p>
 
 ---
 
