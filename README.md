@@ -1,6 +1,4 @@
 [![MCQuest v0.2.0](https://img.shields.io/badge/MCQuest_v0.2.0-10b981?style=flat-square&logo=modrinth&logoColor=white)](CHANGELOG.md)
-[![Paper 1.21.x](https://img.shields.io/badge/Paper_1.21.x-2563eb?style=flat-square&logo=spigotmc&logoColor=white)](https://papermc.io/)
-[![Java 21](https://img.shields.io/badge/Java_21-b45309?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![Last Commit](https://img.shields.io/github/last-commit/trinhvietmyx/mcquest?style=flat-square&color=10b981)](https://github.com/trinhvietmyx/mcquest/commits/main)
 [![Repo Size](https://img.shields.io/github/repo-size/trinhvietmyx/mcquest?style=flat-square&color=3b82f6)](https://github.com/trinhvietmyx/mcquest)
 [![Paper E2E Verified](https://img.shields.io/badge/Paper_E2E-Verified-059669?style=flat-square&logo=testinglibrary&logoColor=white)](docs/TESTING.md)
