@@ -44,29 +44,29 @@ Mục tiêu: Dựng bộ khung chuẩn VIBE-CODING Pro v1.3, tầng cấu hình/
 ## Mốc 2 (M2) — Public API, Chu kỳ Daily/Weekly, Streak & 7 Loại Nhiệm vụ Survival
 Mục tiêu: Hoàn thiện lõi nghiệp vụ chu kỳ thời gian Việt Nam, public SPI thương mại và theo dõi 7 loại mục tiêu kèm chống gian lận.
 
-- [ ] T02-01 · Public API/SPI (`com.ecoquest.api`) và Domain Models
+- [x] T02-01 · Public API/SPI (`com.ecoquest.api`) và Domain Models
   - Yêu cầu liên quan — PC-06
   - Phụ thuộc — T01-02
   - Ước tính — 1–2 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — `EcoQuestAPI`, `EcoQuestProvider`, `ObjectiveType`, `ObjectiveHandler`, `RewardProvider`, custom Bukkit events, model records
   - Nghiệm thu — Đăng ký/truy cập `EcoQuestProvider.get()` hoạt động, custom handler/event biên dịch và chạy đúng
   - Kiểm tra — KT-08
 
-- [ ] T02-02 · `CycleClock`, `StreakService` và `QuestAssignmentService`
+- [x] T02-02 · `CycleClock`, `StreakService` và `QuestAssignmentService`
   - Yêu cầu liên quan — YC-01, YC-02, YC-06, YC-07
   - Phụ thuộc — T01-03, T02-01
   - Ước tính — 2–3 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — Tính chu kỳ theo múi giờ `Asia/Ho_Chi_Minh`, cấp nhiệm vụ không trùng ID, logic reroll & streak
   - Nghiệm thu — Đổi ngày/tuần/năm chính xác; streak không tăng trùng trong ngày; reroll giữ nhiệm vụ đã xong
   - Kiểm tra — KT-09, KT-10, KT-11
 
-- [ ] T02-03 · `QuestProgressService` và 7 Objective Listeners kèm Anti-Exploit
+- [x] T02-03 · `QuestProgressService` và 7 Objective Listeners kèm Anti-Exploit
   - Yêu cầu liên quan — YC-03, YC-04, PC-01
   - Phụ thuộc — T02-02
   - Ước tính — 3–4 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — `PlacedBlockTracker`, `QuestObjectiveListener`, `PlaytimeTrackerTask`, `PlayerSessionListener`, ActionBar/Chat tiếng Việt
   - Nghiệm thu — Đủ 7 objective; chặn khối tự đặt, cây chưa chín, quái spawner; tính đúng shift-click craft
   - Kiểm tra — KT-12, KT-13

@@ -1,10 +1,25 @@
 package com.ecoquest.bukkit;
 
+import com.ecoquest.api.EcoQuestProvider;
+import com.ecoquest.api.ObjectiveType;
+import com.ecoquest.api.event.QuestCompleteEvent;
+import com.ecoquest.api.event.QuestProgressEvent;
+import com.ecoquest.bukkit.listener.PlayerSessionListener;
+import com.ecoquest.bukkit.listener.PlaytimeTrackerTask;
+import com.ecoquest.bukkit.listener.QuestObjectiveListener;
 import com.ecoquest.config.ConfigLoader;
 import com.ecoquest.config.ConfigValidationException;
 import com.ecoquest.config.EcoQuestConfig;
 import com.ecoquest.config.MessageService;
 import com.ecoquest.config.QuestPoolConfig;
+import com.ecoquest.model.QuestDefinition;
+import com.ecoquest.service.CycleClock;
+import com.ecoquest.service.PlacedBlockTracker;
+import com.ecoquest.service.PlayerSession;
+import com.ecoquest.service.PlayerSessionManager;
+import com.ecoquest.service.QuestAssignmentService;
+import com.ecoquest.service.QuestProgressService;
+import com.ecoquest.service.StreakService;
 import com.ecoquest.storage.DatabaseManager;
 import com.ecoquest.storage.SqliteQuestRepository;
 import java.io.IOException;
@@ -12,8 +27,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 
 /**
  * Main Paper entrypoint for EcoQuest.
@@ -24,6 +45,14 @@ public class EcoQuestPlugin extends JavaPlugin {
     private MessageService messageService;
     private DatabaseManager databaseManager;
     private SqliteQuestRepository repository;
+    private CycleClock cycleClock;
+    private StreakService streakService;
+    private QuestAssignmentService assignmentService;
+    private QuestProgressService progressService;
+    private PlayerSessionManager sessionManager;
+    private PlacedBlockTracker placedBlockTracker;
+    private EcoQuestApiImpl apiImpl;
+    private BukkitTask playtimeTask;
 
     @Override
     public void onEnable() {
@@ -45,17 +74,117 @@ public class EcoQuestPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+
         this.repository = new SqliteQuestRepository(databaseManager);
+        this.cycleClock = CycleClock.fromConfig(ecoConfig);
+        this.streakService = new StreakService(cycleClock);
+        this.assignmentService = new QuestAssignmentService(repository, cycleClock);
+        this.progressService = new QuestProgressService(streakService);
+        this.sessionManager = new PlayerSessionManager(databaseManager, repository, assignmentService, cycleClock);
+        this.placedBlockTracker = new PlacedBlockTracker(ecoConfig.placedBlockCacheLimit());
+
+        this.apiImpl = new EcoQuestApiImpl(
+                getPluginMeta().getVersion(),
+                sessionManager,
+                progressService,
+                this::handleObjectiveProgress
+        );
+        EcoQuestProvider.register(apiImpl);
+
+        var pm = getServer().getPluginManager();
+        pm.registerEvents(new PlayerSessionListener(this), this);
+        pm.registerEvents(new QuestObjectiveListener(this, placedBlockTracker), this);
+
+        long periodTicks = ecoConfig.playtimeCheckIntervalSeconds() * 20L;
+        this.playtimeTask = Bukkit.getScheduler().runTaskTimer(
+                this,
+                new PlaytimeTrackerTask(this, ecoConfig.playtimeCheckIntervalSeconds()),
+                periodTicks,
+                periodTicks
+        );
+
         getLogger().info("EcoQuest v" + getPluginMeta().getVersion() + " enabled ("
                 + questPool.size() + " quests loaded, language=" + ecoConfig.language() + ").");
     }
 
     @Override
     public void onDisable() {
+        if (playtimeTask != null) {
+            playtimeTask.cancel();
+            playtimeTask = null;
+        }
+        EcoQuestProvider.unregister();
+        if (sessionManager != null) {
+            sessionManager.clearAll();
+        }
         if (databaseManager != null) {
             databaseManager.flushAndClose(Duration.ofSeconds(5));
         }
         getLogger().info("EcoQuest disabled cleanly.");
+    }
+
+    public int handleObjectiveProgress(Player player, ObjectiveType type, String customKey, String targetKey, int amount) {
+        if (player == null || amount <= 0 || sessionManager == null) {
+            return 0;
+        }
+        Optional<PlayerSession> sessionOpt = sessionManager.get(player.getUniqueId());
+        if (sessionOpt.isEmpty()) {
+            return 0;
+        }
+        Instant now = Instant.now();
+        PlayerSession session = sessionOpt.get();
+
+        QuestProgressService.ProgressBatchResult batch = progressService.applyProgress(
+                session,
+                type,
+                customKey,
+                targetKey,
+                amount,
+                ecoConfig,
+                questPool,
+                now,
+                (quest, prev, next) -> {
+                    QuestProgressEvent event = new QuestProgressEvent(player, quest, prev, next);
+                    Bukkit.getPluginManager().callEvent(event);
+                    return event.isCancelled()
+                            ? QuestProgressService.InterceptDecision.cancel()
+                            : QuestProgressService.InterceptDecision.allow(event.getNewProgress());
+                }
+        );
+
+        if (batch.updates().isEmpty()) {
+            return 0;
+        }
+
+        sessionManager.persistProgressUpdates(batch).exceptionally(ex -> {
+            getLogger().warning("Failed to persist quest progress for " + player.getName() + ": " + ex.getMessage());
+            return null;
+        });
+
+        for (QuestProgressService.QuestProgressUpdate update : batch.updates()) {
+            String displayName = questPool.findById(update.quest().questId())
+                    .map(QuestDefinition::name)
+                    .orElse(update.quest().questId());
+            player.sendActionBar(messageService.format("progress-actionbar", false, Map.of(
+                    "name", displayName,
+                    "progress", String.valueOf(update.newProgress()),
+                    "target", String.valueOf(update.quest().targetAmount())
+            )));
+            if (update.completedNow()) {
+                player.sendMessage(messageService.format("quest-completed", Map.of("name", displayName)));
+                Bukkit.getPluginManager().callEvent(new QuestCompleteEvent(
+                        player, update.quest(), session.profile().streakCount()
+                ));
+            }
+        }
+        if (batch.streakIncremented()) {
+            double mult = streakService.streakMultiplier(session.profile().streakCount(), ecoConfig);
+            player.sendMessage(messageService.format("streak-updated", Map.of(
+                    "streak", String.valueOf(session.profile().streakCount()),
+                    "multiplier", String.format("%.2f", mult)
+            )));
+        }
+        return batch.updates().size();
     }
 
     public void saveDefaultFiles() {
@@ -113,5 +242,33 @@ public class EcoQuestPlugin extends JavaPlugin {
 
     public SqliteQuestRepository repository() {
         return repository;
+    }
+
+    public CycleClock cycleClock() {
+        return cycleClock;
+    }
+
+    public StreakService streakService() {
+        return streakService;
+    }
+
+    public QuestAssignmentService assignmentService() {
+        return assignmentService;
+    }
+
+    public QuestProgressService progressService() {
+        return progressService;
+    }
+
+    public PlayerSessionManager sessionManager() {
+        return sessionManager;
+    }
+
+    public PlacedBlockTracker placedBlockTracker() {
+        return placedBlockTracker;
+    }
+
+    public EcoQuestApiImpl api() {
+        return apiImpl;
     }
 }
