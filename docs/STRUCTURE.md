@@ -19,7 +19,7 @@
 | `src/main/java/com/ecoquest/config/` | Đọc/kiểm tra `config.yml`, `quests.yml`, `messages_*.yml` | Khi thêm cấu hình mới | `ConfigLoaderTest` + `/eqadmin reload` |
 | `src/main/java/com/ecoquest/service/` | Nghiệp vụ thuần Java (`CycleClock`, `StreakService`, `DynamicRewardCalculator`, `RewardClaimService`, ...) | Khi thêm logic chu kỳ, thưởng, đối soát | JUnit 5 unit/concurrency tests |
 | `src/main/java/com/ecoquest/storage/` | `QuestRepository`, `DatabaseManager`, `SchemaMigrator`, `SqliteQuestRepository` | Khi thêm truy vấn DB hoặc migration `vN` | `SqliteQuestRepositoryTest` |
-| `src/main/java/com/ecoquest/bukkit/` | Adapter Paper/Bukkit: `EcoQuestPlugin`, listeners, GUI, commands, rewards, soft-depend hooks | Khi nối sự kiện/lệnh/UI Bukkit | `EcoQuest-PaperProbe` trên Paper 1.21.11 |
+| `src/main/java/com/ecoquest/bukkit/` | Adapter Paper/Bukkit: `EcoQuestPlugin`, listeners, `gui/` (`QuestMenuGui`, `QuestMenuView`, `QuestFilterMode`, `QuestIconResolver`, `QuestMenuLayout`, `QuestMenuHolder`, `QuestMenuListener`), `hud/` (`QuestFeedbackService`), commands, rewards, soft-depend hooks | Khi nối sự kiện/lệnh/UI/HUD Bukkit | `EcoQuest-PaperProbe` trên Paper 1.21.11 |
 | `src/main/resources/` | `plugin.yml`, `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml`, `db/migration_v1.sql` | Khi thêm tài nguyên mặc định hoặc migration mới | `ConfigLoaderTest` + Paper load |
 | `src/test/java/com/ecoquest/` | JUnit 5 unit tests & SQLite integration tests | Cho mọi module nghiệp vụ/storage | `.\gradlew.bat test` |
 | `src/paperTest/` | Plugin probe độc lập kiểm chứng hành vi trong Paper 1.21.11 thật | Khi bổ sung kịch bản kiểm thử Paper | `.\gradlew.bat paperTestJar` + `paper-smoke.mjs` |

@@ -143,6 +143,36 @@ Mục tiêu: Xác minh toàn bộ hệ thống trên máy chủ Paper 1.21.11 th
   - Nghiệm thu — Cổng xác minh trả mã 0, mọi mục bắt buộc Đạt, gói `EcoQuest-0.1.0.jar` có mã SHA-256 sẵn sàng chờ duyệt phát hành
   - Kiểm tra — KT-24
 
+## Mốc 6 (M6) — CR-01 (v0.2.0): Nâng cấp Premium In-Game UI & HUD
+Mục tiêu: Nâng cấp Chest GUI lên 54 slot đa màn hình (`OVERVIEW`, `STREAK_ROADMAP`, `MULTIPLIER_BREAKDOWN`, `CONFIRM_REROLL_*`), `PLAYER_HEAD`, `QuestIconResolver`, hiệu ứng Glint, Gradient MiniMessage, bộ lọc trạng thái và HUD (`BossBar`/`Title`/`Sound`).
+
+- [x] T06-01 · Mở rộng cấu hình UI & xây dựng `QuestFeedbackService` (BossBar, Title, Sound)
+  - Yêu cầu liên quan — YC-14, PC-04
+  - Phụ thuộc — T05-02
+  - Ước tính — 1–2 giờ
+  - Trạng thái — Đạt
+  - Phạm vi — `config.yml`, `EcoQuestConfig`, `ConfigLoader`, `QuestFeedbackService`, nối vào `EcoQuestPlugin` & `PlayerSessionListener`
+  - Nghiệm thu — `config.yml` cũ thiếu key `gui.*` mới vẫn nạp sạch với giá trị mặc định; BossBar/Title/Sound hoạt động và giải phóng sạch khi quit/disable
+  - Kiểm tra — KT-25
+
+- [x] T06-02 · Premium 54-slot Multi-View Chest GUI, `QuestIconResolver` & điều hướng `QuestMenuListener`
+  - Yêu cầu liên quan — YC-09, PC-02, PC-04
+  - Phụ thuộc — T06-01
+  - Ước tính — 2–3 giờ
+  - Trạng thái — Đạt
+  - Phạm vi — `QuestMenuView`, `QuestFilterMode`, `QuestIconResolver`, `QuestMenuLayout`, `QuestMenuHolder`, `QuestMenuGui`, `QuestMenuListener`
+  - Nghiệm thu — Đủ 4 màn hình (54/27 slot), đầu người chơi thật, icon theo mục tiêu, Glint, Gradient, lọc trạng thái và chống trộm vật phẩm trên mọi màn hình
+  - Kiểm tra — KT-18, KT-26
+
+- [x] T06-03 · Kiểm thử đơn vị, Paper 1.21.11 E2E Visual QA & Nghiệm thu v0.2.0
+  - Yêu cầu liên quan — YC-09, YC-14, PC-03, PC-04
+  - Phụ thuộc — T06-02
+  - Ước tính — 1–2 giờ
+  - Trạng thái — Đạt
+  - Phạm vi — Cập nhật unit tests, `EcoQuestPaperProbePlugin`, `paper-smoke.mjs`, `verify.mjs` đọc version động, `README.md`, `CHANGELOG.md`, `TESTING.md`, `PROGRESS.md`
+  - Nghiệm thu — `clean test jar paperTestJar`, `verify-selftest.mjs` (5/5) và `verify.mjs --with-paper` trả mã 0 cho bản `0.2.0`
+  - Kiểm tra — KT-21, KT-23, KT-24, KT-27
+
 ## Nợ kỹ thuật ngoài phạm vi MVP (để v1.1+)
 - Hỗ trợ MySQL/MariaDB cho mạng multi-server (`QuestRepository` đã tách sẵn giao diện, ưu tiên trung bình, xem xét ở v1.1).
 - Giao diện xác nhận/nhận phần thưởng liên server hoặc MythicMobs/ItemsAdder adapter tích hợp sẵn (ưu tiên thấp, có thể cài qua `com.ecoquest.api` SPI).

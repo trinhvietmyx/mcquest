@@ -26,7 +26,46 @@ class ConfigLoaderTest {
         assertEquals(14, bundle.pool().size());
         assertEquals(9, bundle.pool().byCycle(QuestCycleType.DAILY).size());
         assertEquals(5, bundle.pool().byCycle(QuestCycleType.WEEKLY).size());
+        assertTrue(bundle.config().soundsEnabled());
+        assertTrue(bundle.config().bossbarEnabled());
+        assertEquals(4, bundle.config().bossbarDurationSeconds());
+        assertTrue(bundle.config().titleOnComplete());
         assertTrue(bundle.warnings().isEmpty());
+    }
+
+    @Test
+    void supportsLegacyConfigWithoutNewGuiFeedbackKeys(@TempDir Path dir) throws IOException {
+        Path configPath = dir.resolve("config.yml");
+        Files.writeString(configPath, """
+                language: vi
+                gui:
+                  title: "EcoQuest Legacy"
+                """);
+        Path questsPath = copyResource("/quests.yml", dir.resolve("quests.yml"));
+
+        ConfigLoader.LoadedBundle bundle = new ConfigLoader().load(configPath, questsPath);
+        assertEquals("EcoQuest Legacy", bundle.config().guiTitle());
+        assertTrue(bundle.config().soundsEnabled());
+        assertTrue(bundle.config().bossbarEnabled());
+        assertEquals(4, bundle.config().bossbarDurationSeconds());
+        assertTrue(bundle.config().titleOnComplete());
+    }
+
+    @Test
+    void rejectsInvalidBossbarDuration(@TempDir Path dir) throws IOException {
+        Path configPath = dir.resolve("config.yml");
+        Files.writeString(configPath, """
+                language: vi
+                gui:
+                  bossbar-duration-seconds: 99
+                """);
+        Path questsPath = copyResource("/quests.yml", dir.resolve("quests.yml"));
+
+        ConfigValidationException ex = assertThrows(
+                ConfigValidationException.class,
+                () -> new ConfigLoader().load(configPath, questsPath)
+        );
+        assertTrue(String.join("\n", ex.errors()).contains("gui.bossbar-duration-seconds"));
     }
 
     @Test

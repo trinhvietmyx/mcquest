@@ -59,11 +59,17 @@ Tất cả yêu cầu dưới đây được truy vết trực tiếp bằng mã
     - Click đúp đồng thời -> lượt thứ 2 bị chặn ngay lập tức, tổng phần thưởng cấp chỉ đúng 1 lần.
     - Crash/tắt server khi đang ở `CLAIMING` -> lần khởi động/đăng nhập sau giữ nguyên trạng thái `CLAIMING` (tuyệt đối không tự chạy lại lệnh console mù quáng) và hiển thị cảnh báo để admin xử lý qua `/eqadmin reconcile`.
 
-- **YC-09 (Bắt buộc) — Giao diện Chest GUI tiếng Việt (`/quest`)**
+- **YC-09 (Bắt buộc) — Giao diện Chest GUI tiếng Việt đa màn hình (`/quest`)**
   - *Điều kiện ban đầu:* Người chơi có quyền `ecoquest.use` (mặc định `true`).
-  - *Hành động:* Gõ `/quest` (hoặc `/eq`, `/nhiemvu`).
-  - *Kết quả:* Mở Chest GUI 45 slot khớp phác thảo mục 3 bên dưới; hiển thị tiến độ, thanh phần trăm, thưởng dự tính theo hệ số hiện tại, trạng thái nhận thưởng và nút Reroll; bấm vào nhiệm vụ `COMPLETED` nhận thưởng trực tiếp.
-  - *Trường hợp lỗi:* Mọi thao tác kéo/lấy/shift-click/bấm phím số/swap offhand trong GUI đều bị hủy sự kiện hoàn toàn, không thể lấy vật phẩm trang trí ra ngoài.
+  - *Hành động:* Gõ `/quest` (hoặc `/eq`, `/nhiemvu`) và tương tác các tab/nút điều hướng.
+  - *Kết quả:* Mở Chest GUI 54 slot (`OVERVIEW`) khớp phác thảo mục 3 bên dưới với đầu người chơi thật (`PLAYER_HEAD`), icon phù hợp từng mục tiêu (`QuestIconResolver`), hiệu ứng phát sáng Glint cho nhiệm vụ đã hoàn thành, tiêu đề & thanh tiến độ Gradient MiniMessage, bộ lọc trạng thái (`ALL`/`ACTIVE`/`COMPLETED`), cùng 3 màn hình phụ: `STREAK_ROADMAP` (54 slot), `MULTIPLIER_BREAKDOWN` (54 slot) và `CONFIRM_REROLL` (27 slot xác nhận đổi mới).
+  - *Trường hợp lỗi:* Mọi thao tác kéo/lấy/shift-click/bấm phím số/swap offhand trên tất cả màn hình GUI đều bị hủy sự kiện hoàn toàn, không thể lấy vật phẩm trang trí ra ngoài.
+
+- **YC-14 (Bắt buộc) — Phản hồi HUD & Âm thanh tương tác**
+  - *Điều kiện ban đầu:* Người chơi tiến độ nhiệm vụ, hoàn thành nhiệm vụ, nhận thưởng, đổi mới hoặc thao tác GUI.
+  - *Hành động:* Hệ thống đọc `gui.sounds-enabled`, `gui.bossbar-enabled`, `gui.bossbar-duration-seconds`, `gui.title-on-complete` (mặc định tương thích ngược nếu thiếu trong `config.yml` cũ).
+  - *Kết quả:* Hiển thị Adventure `BossBar` tiến độ tự ẩn sau N giây (đổi màu `BLUE` < 50%, `YELLOW` < 100%, `GREEN` == 100%), `Title` chúc mừng khi hoàn thành nhiệm vụ, và phát `Sound` phản hồi rõ ràng cho các thao tác click/đóng/từ chối/reroll/claim.
+  - *Trường hợp lỗi:* Khi người chơi thoát server hoặc plugin tắt (`onDisable`), toàn bộ `BossBar` và tác vụ hẹn giờ tự ẩn phải được giải phóng sạch, không rò rỉ.
 
 - **YC-10 (Bắt buộc) — Lưu trữ SQLite, Migration & Sao lưu**
   - *Điều kiện ban đầu:* Plugin khởi động lần đầu hoặc nâng cấp schema.
@@ -96,25 +102,27 @@ Tất cả yêu cầu dưới đây được truy vết trực tiếp bằng mã
 - **PC-05 (Bắt buộc) — Khả năng phục hồi:** SQLite WAL + `busy_timeout=5000`; migration lặp lại không lỗi; sao lưu/khôi phục nguyên vẹn dữ liệu qua restart; xử lý an toàn trạng thái `CLAIMING`.
 - **PC-06 (Bắt buộc) — Mở rộng & Thương mại hóa:** Cung cấp gói `com.ecoquest.api` ổn định (`EcoQuestAPI`, `EcoQuestProvider`, `ObjectiveHandler`, `RewardProvider`, custom events) và tách `QuestRepository` để dễ thêm backend MySQL/MariaDB ở bản thương mại.
 
-## 3. Phác thảo Giao diện Chest GUI (Bước 3)
+## 3. Phác thảo Giao diện Chest GUI Đa Màn Hình (CR-01 · v0.2.0)
 
-Tiêu đề mặc định: `<dark_green><bold>EcoQuest</bold> <gray>· Nhiệm Vụ Survival</gray></dark_green>` (45 slot — 5 hàng × 9 cột):
+Tiêu đề mặc định: `<gradient:#10b981:#f59e0b><bold>✦ EcoQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>`
 
+### Màn hình `OVERVIEW` (54 slot — 6 hàng × 9 cột)
 ```text
-Hàng 0: [ # ] [ # ] [ # ] [ # ] [Hồ Sơ] [ # ] [ # ] [ # ] [ # ]
-Hàng 1: [TagD] [D-1] [D-2] [D-3] [ D-4 ] [D-5] [D-6] [D-7] [ # ]
-Hàng 2: [TagW] [W-1] [W-2] [W-3] [ W-4 ] [W-5] [W-6] [W-7] [ # ]
-Hàng 3: [ # ] [ # ] [ # ] [ # ] [  #  ] [ # ] [ # ] [ # ] [ # ]
-Hàng 4: [ # ] [ # ] [RerollD] [ # ] [Nhận Tất] [ # ] [RerollW] [ # ] [Đóng]
+Hàng 0: [ # ] [ # ] [ # ] [Streak] [Hồ Sơ] [Hệ Số] [ # ] [ # ] [ # ]
+Hàng 1: [TagD] [D-1] [D-2] [ D-3 ] [ D-4 ] [ D-5 ] [D-6] [D-7] [ # ]
+Hàng 2: [ # ] [ # ] [ # ] [  #  ] [  #  ] [  #  ] [ # ] [ # ] [ # ]
+Hàng 3: [TagW] [W-1] [W-2] [ W-3 ] [ W-4 ] [ W-5 ] [W-6] [W-7] [ # ]
+Hàng 4: [ # ] [ # ] [ # ] [  #  ] [  #  ] [  #  ] [ # ] [ # ] [ # ]
+Hàng 5: [Lọc] [ # ] [RerD] [ # ] [Nhận Tất] [ # ] [RerW] [ # ] [Đóng]
 ```
+- **Slot 3:** Mở màn hình `STREAK_ROADMAP`. **Slot 4:** Đầu người chơi thật (`PLAYER_HEAD`) hiển thị Streak, hệ số thưởng và đếm ngược reset. **Slot 5:** Mở màn hình `MULTIPLIER_BREAKDOWN`.
+- **Slot 9 / 10..16:** Nhiệm vụ Hằng ngày. **Slot 27 / 28..34:** Nhiệm vụ Hằng tuần (icon theo loại mục tiêu, hiệu ứng Glint khi `COMPLETED`).
+- **Slot 45:** Bộ lọc (`Tất cả` / `Đang làm` / `Chờ nhận`). **Slot 47/51:** Mở `CONFIRM_REROLL_DAILY` / `CONFIRM_REROLL_WEEKLY`. **Slot 49:** Nhận tất cả. **Slot 53:** Đóng menu.
 
-- **Slot 4 (Hồ Sơ):** Đầu người chơi / Ngôi sao Nether hiển thị Chuỗi ngày (`Streak`), Hệ số thưởng động tổng hiện tại (ví dụ `x1.35`), Thời gian còn lại tới reset Daily và Weekly.
-- **Slot 9 (`TagD`):** Nhãn "Nhiệm Vụ Hằng Ngày". **Slot 10..16:** Các nhiệm vụ Daily thực tế (tối đa 7 slot; slot trống để kính mờ). Mỗi thẻ hiển thị tên, mô tả, độ khó, thanh tiến độ `[████░░░░░░] 4/10`, thưởng dự kiến đã nhân hệ số, và trạng thái (`Đang làm` / `Nhấn để nhận thưởng` / `Đã nhận` / `Chờ đối soát`).
-- **Slot 18 (`TagW`):** Nhãn "Nhiệm Vụ Hằng Tuần". **Slot 19..25:** Các nhiệm vụ Weekly thực tế.
-- **Slot 38:** Nút `Đổi mới Hằng ngày` (hiển thị số lượt còn lại).
-- **Slot 40:** Nút `Nhận tất cả thưởng` (khi có nhiệm vụ `COMPLETED`).
-- **Slot 42:** Nút `Đổi mới Hằng tuần`.
-- **Slot 44:** Nút `Đóng menu`.
+### Màn hình phụ
+- **`STREAK_ROADMAP` (54 slot):** 7 mốc ngày liên tiếp tại slot `19..25`, nút Quay lại slot `49`.
+- **`MULTIPLIER_BREAKDOWN` (54 slot):** 4 thẻ phân tích tại slot `19` (Độ khó), `21` (Streak), `23` (Booster quyền), `25` (Chống lạm phát/trần), đèn `BEACON` tổng hợp slot `40`, nút Quay lại slot `49`.
+- **`CONFIRM_REROLL_DAILY` / `CONFIRM_REROLL_WEEKLY` (27 slot):** Xác nhận slot `11`, thông tin slot `13`, hủy bỏ slot `15`.
 
 ## 4. Thẩm định Đặc tả (Bước 4)
 

@@ -2,7 +2,7 @@
 
 Plugin **EcoQuest** dành cho máy chủ **Paper 1.21.x** (Java 21), cung cấp hệ thống **nhiệm vụ hằng ngày, hằng tuần và phần thưởng động** tối ưu cho các server **Minecraft Survival Việt Nam**.
 
-## Tính năng nổi bật (MVP v0.1.0)
+## Tính năng nổi bật (v0.2.0)
 - **Chu kỳ Daily / Weekly chuẩn múi giờ Việt Nam (`Asia/Ho_Chi_Minh`):** Tự động làm mới theo giờ/thứ cấu hình, phân bổ nhiệm vụ ngẫu nhiên có trọng số không trùng ID.
 - **7 loại nhiệm vụ Survival + Chống gian lận:**
   - `BREAK_BLOCK` (chặn phá lại khối vừa tự đặt bằng `PlacedBlockTracker` giới hạn LRU)
@@ -14,7 +14,8 @@ Plugin **EcoQuest** dành cho máy chủ **Paper 1.21.x** (Java 21), cung cấp 
   - `PLAYTIME_MINUTES`
 - **Phần thưởng động & Chống lạm phát:** Tự động nhân theo độ khó (`EASY`/`MEDIUM`/`HARD`), chuỗi ngày (`Streak`), booster quyền (`ecoquest.boost.<tier>`), hệ số giảm dần theo số lần nhận trong chu kỳ và trần `max-total-multiplier`.
 - **Nhận thưởng nguyên tử chống trùng thưởng:** Giao dịch 2 pha `COMPLETED -> CLAIMING -> CLAIMED` kèm khóa in-flight, sổ cái `reward_ledger` và đối soát an toàn sau sự cố (`/eqadmin reconcile`).
-- **Giao diện Chest GUI 45 slot tiếng Việt:** Hiển thị thanh tiến độ, thưởng dự kiến, nhận từng nhiệm vụ, nhận tất cả, đổi mới (`reroll`) và chặn tuyệt đối lấy/kéo vật phẩm.
+- **Giao diện Premium Chest GUI 54 slot đa màn hình (`OVERVIEW`, `STREAK_ROADMAP`, `MULTIPLIER_BREAKDOWN`, `CONFIRM_REROLL`):** Đầu người chơi thật (`PLAYER_HEAD`), icon theo từng mục tiêu (`QuestIconResolver`), hiệu ứng Glint, tiêu đề & thanh tiến độ Gradient MiniMessage, bộ lọc trạng thái (`Tất cả`/`Đang làm`/`Chờ nhận`), và chặn tuyệt đối lấy/kéo vật phẩm.
+- **Phản hồi HUD & Âm thanh (`QuestFeedbackService`):** `BossBar` tiến độ tự ẩn đổi màu theo %, `Title` chúc mừng khi hoàn thành và `Sound` tương tác mượt mà (tùy chọn bật/tắt trong `config.yml`).
 - **Dễ cấu hình & Vận hành:** `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml`; nạp lại nóng an toàn (`/eqadmin reload`), sao lưu SQLite WAL (`/eqadmin backup`), tích hợp mềm `Vault` & `PlaceholderAPI`.
 - **Public API / SPI (`com.ecoquest.api`):** Sẵn sàng mở rộng mục tiêu (`ObjectiveHandler`), nguồn thưởng (`RewardProvider`) và sự kiện Bukkit (`QuestProgressEvent`, `QuestCompleteEvent`, `QuestRewardClaimEvent`).
 
@@ -24,7 +25,7 @@ Plugin **EcoQuest** dành cho máy chủ **Paper 1.21.x** (Java 21), cung cấp 
 - Tùy chọn: `Vault` + plugin Economy, `PlaceholderAPI`
 
 ## Cài đặt nhanh
-1. Sao chép `EcoQuest-0.1.0.jar` vào thư mục `plugins/` của Paper server.
+1. Sao chép `EcoQuest-0.2.0.jar` vào thư mục `plugins/` của Paper server.
 2. Khởi động server để sinh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `ecoquest.db`.
 3. Tùy chỉnh cấu hình theo kinh tế server và chạy `/eqadmin reload`.
 

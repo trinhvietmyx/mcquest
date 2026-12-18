@@ -8,10 +8,13 @@ import com.ecoquest.api.event.QuestRewardClaimEvent;
 import com.ecoquest.bukkit.command.CommandParser;
 import com.ecoquest.bukkit.command.EcoQuestAdminCommand;
 import com.ecoquest.bukkit.command.QuestCommand;
+import com.ecoquest.bukkit.gui.QuestFilterMode;
 import com.ecoquest.bukkit.gui.QuestMenuGui;
 import com.ecoquest.bukkit.gui.QuestMenuListener;
+import com.ecoquest.bukkit.gui.QuestMenuView;
 import com.ecoquest.bukkit.hook.EconomyBridge;
 import com.ecoquest.bukkit.hook.HookBootstrap;
+import com.ecoquest.bukkit.hud.QuestFeedbackService;
 import com.ecoquest.bukkit.listener.PlayerSessionListener;
 import com.ecoquest.bukkit.listener.PlaytimeTrackerTask;
 import com.ecoquest.bukkit.listener.QuestObjectiveListener;
@@ -79,6 +82,7 @@ public class EcoQuestPlugin extends JavaPlugin {
     private RewardClaimService claimService;
     private EconomyBridge economyBridge;
     private BukkitRewardExecutor rewardExecutor;
+    private QuestFeedbackService feedbackService;
     private QuestMenuGui menuGui;
     private EcoQuestApiImpl apiImpl;
     private BukkitTask playtimeTask;
@@ -115,6 +119,7 @@ public class EcoQuestPlugin extends JavaPlugin {
         this.claimService = new RewardClaimService(repository);
         this.economyBridge = HookBootstrap.initEconomy(this);
         this.rewardExecutor = new BukkitRewardExecutor(this, economyBridge);
+        this.feedbackService = new QuestFeedbackService(this);
         this.menuGui = new QuestMenuGui(this);
 
         this.apiImpl = new EcoQuestApiImpl(
@@ -158,6 +163,9 @@ public class EcoQuestPlugin extends JavaPlugin {
             playtimeTask = null;
         }
         EcoQuestProvider.unregister();
+        if (feedbackService != null) {
+            feedbackService.clearAll();
+        }
         if (sessionManager != null) {
             sessionManager.clearAll();
         }
@@ -194,12 +202,16 @@ public class EcoQuestPlugin extends JavaPlugin {
     }
 
     public void openQuestMenu(Player player) {
+        openQuestMenu(player, QuestMenuView.OVERVIEW, QuestFilterMode.ALL);
+    }
+
+    public void openQuestMenu(Player player, QuestMenuView view, QuestFilterMode filterMode) {
         Optional<PlayerSession> sessionOpt = sessionManager.get(player.getUniqueId());
         if (sessionOpt.isEmpty()) {
             player.sendMessage(messageService.format("loading-profile", Map.of()));
             return;
         }
-        menuGui.open(player, sessionOpt.get());
+        menuGui.open(player, sessionOpt.get(), view, filterMode);
     }
 
     public boolean claimQuestByRowId(Player player, long questRowId) {
@@ -306,6 +318,7 @@ public class EcoQuestPlugin extends JavaPlugin {
 
         switch (result.status()) {
             case SUCCESS -> {
+                feedbackService.playClaim(player);
                 player.sendMessage(messageService.format("quest-claimed", Map.of(
                         "name", def.name(),
                         "reward", rewardExecutor.describeReward(reward)
@@ -330,13 +343,22 @@ public class EcoQuestPlugin extends JavaPlugin {
                     if (!player.isOnline()) return;
                     String cycleLabel = cycleType == QuestCycleType.DAILY ? "Hằng ngày" : "Hằng tuần";
                     switch (outcome.status()) {
-                        case SUCCESS -> player.sendMessage(messageService.format("reroll-success", Map.of(
-                                "cycle", cycleLabel,
-                                "remaining", String.valueOf(outcome.remainingRerolls())
-                        )));
-                        case NO_REROLLS_LEFT -> player.sendMessage(messageService.format("reroll-no-turns",
-                                Map.of("cycle", cycleLabel)));
-                        case NO_ACTIVE_QUESTS -> player.sendMessage(messageService.format("reroll-no-active", Map.of()));
+                        case SUCCESS -> {
+                            feedbackService.playReroll(player);
+                            player.sendMessage(messageService.format("reroll-success", Map.of(
+                                    "cycle", cycleLabel,
+                                    "remaining", String.valueOf(outcome.remainingRerolls())
+                            )));
+                        }
+                        case NO_REROLLS_LEFT -> {
+                            feedbackService.playDeny(player);
+                            player.sendMessage(messageService.format("reroll-no-turns",
+                                    Map.of("cycle", cycleLabel)));
+                        }
+                        case NO_ACTIVE_QUESTS -> {
+                            feedbackService.playDeny(player);
+                            player.sendMessage(messageService.format("reroll-no-active", Map.of()));
+                        }
                     }
                     if (reopenMenu) {
                         openQuestMenu(player);
@@ -463,6 +485,9 @@ public class EcoQuestPlugin extends JavaPlugin {
                         player, update.quest(), session.profile().streakCount()
                 ));
             }
+            if (feedbackService != null) {
+                feedbackService.onProgress(player, displayName, update.newProgress(), update.quest().targetAmount(), update.completedNow());
+            }
         }
         if (batch.streakIncremented()) {
             double mult = streakService.streakMultiplier(session.profile().streakCount(), ecoConfig);
@@ -569,6 +594,10 @@ public class EcoQuestPlugin extends JavaPlugin {
 
     public BukkitRewardExecutor rewardExecutor() {
         return rewardExecutor;
+    }
+
+    public QuestFeedbackService feedback() {
+        return feedbackService;
     }
 
     public EcoQuestApiImpl api() {

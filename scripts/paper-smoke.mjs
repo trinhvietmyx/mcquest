@@ -26,8 +26,10 @@ const port = Number(/^server-port=(\d+)\r?$/m.exec(serverProps)?.[1] ?? '25575')
 const require = createRequire(join(clientDir, 'package.json'));
 const mineflayer = require('mineflayer');
 
-const ecoJar = join(projectRoot, 'build', 'libs', 'EcoQuest-0.1.0.jar');
-const probeJar = join(projectRoot, 'build', 'libs', 'EcoQuest-PaperProbe-0.1.0.jar');
+const buildGradle = readFileSync(join(projectRoot, 'build.gradle.kts'), 'utf8');
+const projectVersion = /^\s*version\s*=\s*"([^"]+)"/m.exec(buildGradle)?.[1] ?? '0.2.0';
+const ecoJar = join(projectRoot, 'build', 'libs', `EcoQuest-${projectVersion}.jar`);
+const probeJar = join(projectRoot, 'build', 'libs', `EcoQuest-PaperProbe-${projectVersion}.jar`);
 assert(existsSync(ecoJar), `Missing ${ecoJar}`);
 assert(existsSync(probeJar), `Missing ${probeJar}`);
 
@@ -136,21 +138,44 @@ async function connectPlayer(name = 'EcoTester') {
   return { bot, messages };
 }
 
+function extractNbtText(node) {
+  if (node == null) return '';
+  if (typeof node === 'string') return node;
+  if (Array.isArray(node)) return node.map(extractNbtText).join('');
+  if (typeof node === 'object') {
+    if (node.type === 'string' && typeof node.value === 'string') return node.value;
+    if (node.type === 'compound' && node.value) return extractNbtText(node.value);
+    if (node.type === 'list' && node.value && Array.isArray(node.value.value)) {
+      return node.value.value.map(extractNbtText).join('');
+    }
+    let out = '';
+    if (node.text !== undefined) out += extractNbtText(node.text);
+    if (node[''] !== undefined) out += extractNbtText(node['']);
+    if (node.extra !== undefined) out += extractNbtText(node.extra);
+    return out;
+  }
+  return '';
+}
+
 async function run() {
-  // Fresh state setup
+  // Clean old plugin jars to prevent loading stale versions side-by-side
   rmSync(ecoDataDir, { recursive: true, force: true });
+  rmSync(join(pluginsDir, 'EcoQuest-0.1.0.jar'), { force: true });
+  rmSync(join(pluginsDir, 'EcoQuest-PaperProbe-0.1.0.jar'), { force: true });
+  rmSync(join(pluginsDir, `EcoQuest-${projectVersion}.jar`), { force: true });
+  rmSync(join(pluginsDir, `EcoQuest-PaperProbe-${projectVersion}.jar`), { force: true });
   mkdirSync(pluginsDir, { recursive: true });
-  cpSync(ecoJar, join(pluginsDir, 'EcoQuest-0.1.0.jar'));
-  cpSync(probeJar, join(pluginsDir, 'EcoQuest-PaperProbe-0.1.0.jar'));
+  cpSync(ecoJar, join(pluginsDir, `EcoQuest-${projectVersion}.jar`));
+  cpSync(probeJar, join(pluginsDir, `EcoQuest-PaperProbe-${projectVersion}.jar`));
 
   // ================= PHASE 1: Fresh E2E =================
-  console.log('--- Phase 1: Fresh Paper 1.21.11 E2E ---');
+  console.log(`--- Phase 1: Fresh Paper 1.21.11 E2E (v${projectVersion}) ---`);
   let srv = startPaper();
   let backupFilePath = null;
   try {
     await srv.waitFor(/Done \(/, 0, 120000);
-    await srv.waitFor(/\[EcoQuest\] EcoQuest v0\.1\.0 enabled/, 0, 5000);
-    await srv.waitFor(/\[EcoQuest-PaperProbe\] EcoQuest-PaperProbe v0\.1\.0 enabled/, 0, 5000);
+    await srv.waitFor(new RegExp(`\\[EcoQuest\\] EcoQuest v${projectVersion.replace(/\./g, '\\.')} enabled`), 0, 5000);
+    await srv.waitFor(new RegExp(`\\[EcoQuest-PaperProbe\\] EcoQuest-PaperProbe v${projectVersion.replace(/\./g, '\\.')} enabled`), 0, 5000);
 
     const { bot } = await connectPlayer('EcoTester');
     await delay(1500);
@@ -169,15 +194,17 @@ async function run() {
 
     mark = srv.lines.length;
     srv.send('eqprobe gui EcoTester');
-    await srv.waitFor(/PROBE_GUI_OK size=45.*antiTheft=true/, mark, 8000);
+    await srv.waitFor(/PROBE_GUI_OK size=54 views=4 filter=ACTIVE.*antiTheft=true/, mark, 8000);
 
     // Real client /quest open check (Visual QA via real Minecraft window packet)
     const windowPromise = once(bot, 'windowOpen', { signal: AbortSignal.timeout(8000) });
     bot.chat('/quest');
     const [window] = await windowPromise;
-    assert(window.slots.length >= 45, `Expected >=45 GUI slots, got ${window.slots.length}`);
-    const winTitle = typeof window.title === 'string' ? window.title : JSON.stringify(window.title);
-    assert(winTitle.includes('EcoQuest'), `Expected EcoQuest in window title, got ${winTitle}`);
+    assert(window.slots.length >= 54, `Expected >=54 GUI slots, got ${window.slots.length}`);
+    const winTitle = extractNbtText(window.title);
+    console.log(`[client:EcoTester] GUI title="${winTitle}" slots=${window.slots.length}`);
+    assert(winTitle.includes('EcoQuest') && winTitle.includes('Nhiệm Vụ Survival'),
+      `Expected EcoQuest & Nhiệm Vụ Survival in window title, got "${winTitle}"`);
     bot.closeWindow(window);
     await delay(300);
 

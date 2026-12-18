@@ -69,4 +69,4 @@
   - Self-test cổng xác minh: `node scripts/verify-selftest.mjs` (5 fixture Bước 9.1).
   - Xác minh tổng hợp + Paper E2E: `node scripts/verify.mjs --with-paper`.
 - **Tiêu chí Visual QA & Paper thật:**
-  - Server Paper `1.21.11-132` chạy tại `D:\DataApp\DevCache\EcoQuest\paper-1.21.11-test` (loopback `127.0.0.1`), nạp `EcoQuest-0.1.0.jar` + `EcoQuest-PaperProbe-0.1.0.jar`, xác minh toàn bộ kịch bản 7 nhiệm vụ, anti-exploit, GUI 45 slot, double-claim, crash recovery `CLAIMING`, backup/restore, hot reload không có `ERROR` / `Exception` bất ngờ.
+  - Server Paper `1.21.11-132` chạy tại `D:\DataApp\DevCache\EcoQuest\paper-1.21.11-test` (loopback `127.0.0.1`), nạp `EcoQuest-<version>.jar` + `EcoQuest-PaperProbe-<version>.jar`, xác minh toàn bộ kịch bản 7 nhiệm vụ, anti-exploit, Premium GUI 54 slot đa màn hình (`OVERVIEW`, `STREAK_ROADMAP`, `MULTIPLIER_BREAKDOWN`, `CONFIRM_REROLL_*`), HUD (`BossBar`/`Title`/`Sound`), double-claim, crash recovery `CLAIMING`, backup/restore, hot reload không có `ERROR` / `Exception` bất ngờ.

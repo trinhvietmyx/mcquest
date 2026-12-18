@@ -39,7 +39,11 @@ public record EcoQuestConfig(
         boolean ignoreSpawnerMobs,
         boolean requireMatureCrops,
         int playtimeCheckIntervalSeconds,
-        String guiTitle
+        String guiTitle,
+        boolean soundsEnabled,
+        boolean bossbarEnabled,
+        int bossbarDurationSeconds,
+        boolean titleOnComplete
 ) {
     public EcoQuestConfig {
         Objects.requireNonNull(language, "language");
@@ -49,6 +53,50 @@ public record EcoQuestConfig(
         difficultyMultipliers = Collections.unmodifiableMap(new EnumMap<>(difficultyMultipliers));
         permissionBoosters = Collections.unmodifiableMap(new LinkedHashMap<>(permissionBoosters));
         guiTitle = Objects.requireNonNull(guiTitle, "guiTitle");
+        bossbarDurationSeconds = Math.max(1, bossbarDurationSeconds);
+    }
+
+    /**
+     * Backward-compatible constructor with default UI feedback settings enabled.
+     */
+    public EcoQuestConfig(
+            String language,
+            ZoneId timezone,
+            int dailyResetHour,
+            DayOfWeek weeklyResetDay,
+            int dailyCount,
+            int weeklyCount,
+            int dailyRerolls,
+            int weeklyRerolls,
+            boolean streakEnabled,
+            int streakRequiredDailyCompletions,
+            double streakBonusPerDay,
+            double maxStreakBonus,
+            double maxTotalMultiplier,
+            int roundMoneyDecimals,
+            FullInventoryPolicy fullInventoryPolicy,
+            Map<QuestDifficulty, Double> difficultyMultipliers,
+            boolean diminishingEnabled,
+            double diminishingStepPerClaim,
+            double diminishingMinFactor,
+            Map<String, Double> permissionBoosters,
+            boolean ignorePlacedBlocks,
+            int placedBlockCacheLimit,
+            boolean ignoreSpawnerMobs,
+            boolean requireMatureCrops,
+            int playtimeCheckIntervalSeconds,
+            String guiTitle
+    ) {
+        this(
+                language, timezone, dailyResetHour, weeklyResetDay, dailyCount, weeklyCount,
+                dailyRerolls, weeklyRerolls, streakEnabled, streakRequiredDailyCompletions,
+                streakBonusPerDay, maxStreakBonus, maxTotalMultiplier, roundMoneyDecimals,
+                fullInventoryPolicy, difficultyMultipliers, diminishingEnabled,
+                diminishingStepPerClaim, diminishingMinFactor, permissionBoosters,
+                ignorePlacedBlocks, placedBlockCacheLimit, ignoreSpawnerMobs,
+                requireMatureCrops, playtimeCheckIntervalSeconds, guiTitle,
+                true, true, 4, true
+        );
     }
 
     public double difficultyMultiplier(QuestDifficulty difficulty) {

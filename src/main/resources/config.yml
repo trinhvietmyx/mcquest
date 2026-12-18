@@ -42,4 +42,8 @@ playtime:
   check-interval-seconds: 60
 
 gui:
-  title: "<dark_green><bold>EcoQuest</bold> <gray>· Nhiệm Vụ Survival</gray></dark_green>"
+  title: "<gradient:#10b981:#f59e0b><bold>✦ EcoQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>"
+  sounds-enabled: true
+  bossbar-enabled: true
+  bossbar-duration-seconds: 4
+  title-on-complete: true

@@ -159,10 +159,18 @@ public final class ConfigLoader {
         boolean ignoreSpawner = yaml.getBoolean("anti-exploit.ignore-spawner-mobs", true);
         boolean requireMature = yaml.getBoolean("anti-exploit.require-mature-crops", true);
         int playtimeInterval = positiveInt(yaml, "playtime.check-interval-seconds", 60, 5, errors);
-        String guiTitle = yaml.getString("gui.title", "<dark_green><bold>EcoQuest</bold></dark_green>");
+        String guiTitle = yaml.getString("gui.title",
+                "<gradient:#10b981:#f59e0b><bold>✦ EcoQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>");
         if (guiTitle.isBlank()) {
             errors.add("config.yml: gui.title cannot be blank");
         }
+        boolean soundsEnabled = yaml.getBoolean("gui.sounds-enabled", true);
+        boolean bossbarEnabled = yaml.getBoolean("gui.bossbar-enabled", true);
+        int bossbarDurationSeconds = yaml.getInt("gui.bossbar-duration-seconds", 4);
+        if (bossbarDurationSeconds < 1 || bossbarDurationSeconds > 30) {
+            errors.add("config.yml: gui.bossbar-duration-seconds must be between 1 and 30");
+        }
+        boolean titleOnComplete = yaml.getBoolean("gui.title-on-complete", true);
 
         if (!errors.isEmpty()) {
             return null;
@@ -193,7 +201,11 @@ public final class ConfigLoader {
                 ignoreSpawner,
                 requireMature,
                 playtimeInterval,
-                guiTitle
+                guiTitle,
+                soundsEnabled,
+                bossbarEnabled,
+                bossbarDurationSeconds,
+                titleOnComplete
         );
     }
 

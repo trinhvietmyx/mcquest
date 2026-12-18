@@ -6,8 +6,10 @@ import com.ecoquest.api.ObjectiveHandler;
 import com.ecoquest.api.ObjectiveType;
 import com.ecoquest.api.RewardProvider;
 import com.ecoquest.bukkit.EcoQuestPlugin;
+import com.ecoquest.bukkit.gui.QuestFilterMode;
 import com.ecoquest.bukkit.gui.QuestMenuHolder;
 import com.ecoquest.bukkit.gui.QuestMenuLayout;
+import com.ecoquest.bukkit.gui.QuestMenuView;
 import com.ecoquest.model.ComputedReward;
 import com.ecoquest.model.ObjectiveSpec;
 import com.ecoquest.model.PlayerQuest;
@@ -242,48 +244,119 @@ public final class EcoQuestPaperProbePlugin extends JavaPlugin {
             sender.sendMessage("PROBE_FAIL player not online");
             return;
         }
+        // 1. OVERVIEW (54 slots)
         ecoQuest.openQuestMenu(player);
         InventoryView view = player.getOpenInventory();
         Inventory top = view.getTopInventory();
         String title = PlainTextComponentSerializer.plainText().serialize(view.title());
 
-        boolean validHolder = top.getHolder() instanceof QuestMenuHolder;
-        boolean validSize = top.getSize() == QuestMenuLayout.INVENTORY_SIZE;
+        boolean validHolder = top.getHolder() instanceof QuestMenuHolder h && h.view() == QuestMenuView.OVERVIEW;
+        boolean validSize = top.getSize() == QuestMenuLayout.OVERVIEW_SIZE;
         boolean validTitle = title.contains("EcoQuest") && title.contains("Nhiệm Vụ");
-        boolean validSlots = top.getItem(QuestMenuLayout.PROFILE_SLOT) != null
-                && top.getItem(QuestMenuLayout.PROFILE_SLOT).getType() == Material.NETHER_STAR
+        boolean validSlots = top.getItem(QuestMenuLayout.STREAK_TAB_SLOT) != null
+                && top.getItem(QuestMenuLayout.STREAK_TAB_SLOT).getType() == Material.BLAZE_POWDER
+                && top.getItem(QuestMenuLayout.PROFILE_SLOT) != null
+                && top.getItem(QuestMenuLayout.PROFILE_SLOT).getType() == Material.PLAYER_HEAD
+                && top.getItem(QuestMenuLayout.MULTIPLIER_TAB_SLOT) != null
+                && top.getItem(QuestMenuLayout.MULTIPLIER_TAB_SLOT).getType() == Material.AMETHYST_SHARD
                 && top.getItem(QuestMenuLayout.DAILY_TAG_SLOT) != null
                 && top.getItem(QuestMenuLayout.DAILY_TAG_SLOT).getType() == Material.SUNFLOWER
                 && top.getItem(QuestMenuLayout.WEEKLY_TAG_SLOT) != null
-                && top.getItem(QuestMenuLayout.WEEKLY_TAG_SLOT).getType() == Material.CLOCK
+                && top.getItem(QuestMenuLayout.WEEKLY_TAG_SLOT).getType() == Material.NETHER_STAR
+                && top.getItem(QuestMenuLayout.FILTER_SLOT) != null
+                && top.getItem(QuestMenuLayout.FILTER_SLOT).getType() == Material.HOPPER
                 && top.getItem(QuestMenuLayout.REROLL_DAILY_SLOT) != null
-                && top.getItem(QuestMenuLayout.REROLL_DAILY_SLOT).getType() == Material.ENDER_EYE
                 && top.getItem(QuestMenuLayout.CLAIM_ALL_SLOT) != null
                 && top.getItem(QuestMenuLayout.REROLL_WEEKLY_SLOT) != null
                 && top.getItem(QuestMenuLayout.CLOSE_SLOT) != null
                 && top.getItem(QuestMenuLayout.CLOSE_SLOT).getType() == Material.BARRIER;
 
-        // Verify anti-theft cancellation on InventoryClickEvent
         InventoryClickEvent clickTop = new InventoryClickEvent(
                 view, InventoryType.SlotType.CONTAINER, QuestMenuLayout.PROFILE_SLOT,
                 ClickType.LEFT, InventoryAction.PICKUP_ALL
         );
         Bukkit.getPluginManager().callEvent(clickTop);
         InventoryClickEvent shiftClickBottom = new InventoryClickEvent(
-                view, InventoryType.SlotType.CONTAINER, 46,
+                view, InventoryType.SlotType.CONTAINER, 55,
                 ClickType.SHIFT_LEFT, InventoryAction.MOVE_TO_OTHER_INVENTORY
         );
         Bukkit.getPluginManager().callEvent(shiftClickBottom);
 
+        // 2. Navigate to STREAK_ROADMAP (slot 3 -> back slot 49)
+        InventoryClickEvent clickStreak = new InventoryClickEvent(
+                view, InventoryType.SlotType.CONTAINER, QuestMenuLayout.STREAK_TAB_SLOT,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL
+        );
+        Bukkit.getPluginManager().callEvent(clickStreak);
+        InventoryView streakView = player.getOpenInventory();
+        boolean streakOk = streakView.getTopInventory().getHolder() instanceof QuestMenuHolder sh
+                && sh.view() == QuestMenuView.STREAK_ROADMAP
+                && streakView.getTopInventory().getSize() == QuestMenuLayout.OVERVIEW_SIZE
+                && clickStreak.isCancelled();
+        Bukkit.getPluginManager().callEvent(new InventoryClickEvent(
+                streakView, InventoryType.SlotType.CONTAINER, QuestMenuLayout.BACK_SLOT,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL
+        ));
+
+        // 3. Navigate to MULTIPLIER_BREAKDOWN (slot 5 -> BEACON slot 40 -> back slot 49)
+        InventoryView back1 = player.getOpenInventory();
+        Bukkit.getPluginManager().callEvent(new InventoryClickEvent(
+                back1, InventoryType.SlotType.CONTAINER, QuestMenuLayout.MULTIPLIER_TAB_SLOT,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL
+        ));
+        InventoryView multView = player.getOpenInventory();
+        boolean multOk = multView.getTopInventory().getHolder() instanceof QuestMenuHolder mh
+                && mh.view() == QuestMenuView.MULTIPLIER_BREAKDOWN
+                && multView.getTopInventory().getItem(QuestMenuLayout.SUMMARY_BEACON_SLOT) != null
+                && multView.getTopInventory().getItem(QuestMenuLayout.SUMMARY_BEACON_SLOT).getType() == Material.BEACON;
+        Bukkit.getPluginManager().callEvent(new InventoryClickEvent(
+                multView, InventoryType.SlotType.CONTAINER, QuestMenuLayout.BACK_SLOT,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL
+        ));
+
+        // 4. Navigate to CONFIRM_REROLL_DAILY (slot 47 -> 27 slots -> cancel slot 15)
+        InventoryView back2 = player.getOpenInventory();
+        Bukkit.getPluginManager().callEvent(new InventoryClickEvent(
+                back2, InventoryType.SlotType.CONTAINER, QuestMenuLayout.REROLL_DAILY_SLOT,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL
+        ));
+        InventoryView confirmView = player.getOpenInventory();
+        boolean confirmOk = confirmView.getTopInventory().getHolder() instanceof QuestMenuHolder ch
+                && ch.view() == QuestMenuView.CONFIRM_REROLL_DAILY
+                && confirmView.getTopInventory().getSize() == QuestMenuLayout.CONFIRM_SIZE
+                && confirmView.getTopInventory().getItem(QuestMenuLayout.CONFIRM_YES_SLOT).getType() == Material.LIME_CONCRETE
+                && confirmView.getTopInventory().getItem(QuestMenuLayout.CONFIRM_CANCEL_SLOT).getType() == Material.RED_CONCRETE;
+        InventoryClickEvent cancelClick = new InventoryClickEvent(
+                confirmView, InventoryType.SlotType.CONTAINER, QuestMenuLayout.CONFIRM_CANCEL_SLOT,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL
+        );
+        Bukkit.getPluginManager().callEvent(cancelClick);
+
+        // 5. Filter cycle (slot 45: ALL -> ACTIVE)
+        InventoryView back3 = player.getOpenInventory();
+        Bukkit.getPluginManager().callEvent(new InventoryClickEvent(
+                back3, InventoryType.SlotType.CONTAINER, QuestMenuLayout.FILTER_SLOT,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL
+        ));
+        QuestFilterMode newFilter = player.getOpenInventory().getTopInventory().getHolder() instanceof QuestMenuHolder fh
+                ? fh.filterMode()
+                : QuestFilterMode.ALL;
+
         player.closeInventory();
 
-        if (!validHolder || !validSize || !validTitle || !validSlots || !clickTop.isCancelled() || !shiftClickBottom.isCancelled()) {
+        if (!validHolder || !validSize || !validTitle || !validSlots
+                || !clickTop.isCancelled() || !shiftClickBottom.isCancelled()
+                || !streakOk || !multOk || !confirmOk || !cancelClick.isCancelled()
+                || newFilter != QuestFilterMode.ACTIVE) {
             sender.sendMessage("PROBE_FAIL gui holder=" + validHolder + " size=" + validSize
                     + " title='" + title + "' slots=" + validSlots
-                    + " clickCancelled=" + clickTop.isCancelled() + " shiftCancelled=" + shiftClickBottom.isCancelled());
+                    + " clickCancelled=" + clickTop.isCancelled() + " shiftCancelled=" + shiftClickBottom.isCancelled()
+                    + " streakOk=" + streakOk + " multOk=" + multOk + " confirmOk=" + confirmOk
+                    + " filter=" + newFilter);
             return;
         }
-        sender.sendMessage("PROBE_GUI_OK size=" + top.getSize() + " title=" + title + " antiTheft=true");
+        sender.sendMessage("PROBE_GUI_OK size=" + top.getSize() + " views=4 filter=" + newFilter
+                + " title=" + title + " antiTheft=true");
     }
 
     private void handleDoubleClaim(CommandSender sender, EcoQuestPlugin ecoQuest, String[] args) {

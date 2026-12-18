@@ -7,3 +7,4 @@
 | M3 | Phần thưởng động + Nhận thưởng nguyên tử chống trùng + Vault/PlaceholderAPI soft-depend | YC-05, YC-08, YC-13, PC-02, PC-05 | M2 | `T03-01..T03-03` đạt; kiểm thử đa luồng double-claim & mô phỏng crash `CLAIMING` PASS | Đạt |
 | M4 | Giao diện Chest GUI 45 slot tiếng Việt + Bộ lệnh `/quest` & `/eqadmin` | YC-06, YC-09, YC-12, PC-02, PC-04 | M3 | `T04-01..T04-02` đạt; kiểm thử lệnh, quyền và chặn GUI theft PASS | Đạt |
 | M5 | Kiểm thử E2E trên Paper 1.21.11 thật + Visual QA + Backup/Restore + Nghiệm thu Bước 12 | Toàn bộ YC-01..YC-13, PC-01..PC-06 | M4 | `T05-01..T05-02` đạt; `verify.mjs --with-paper` trả mã 0; bản phát hành sẵn sàng chờ người dùng duyệt | Đạt |
+| M6 | CR-01 (v0.2.0): Premium 54-slot Multi-View Chest GUI, `QuestIconResolver`, đầu người chơi thật, Glint, Gradient & HUD (`BossBar`/`Title`/`Sound`) | YC-09, YC-14, PC-04 | M5 | `T06-01..T06-03` đạt; toàn bộ unit tests & Paper 1.21.11 E2E (`verify.mjs --with-paper`) PASS | Đạt |

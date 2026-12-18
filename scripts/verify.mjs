@@ -320,7 +320,13 @@ export function runVerify(opts) {
     }
   }
 
-  const jarPath = join(opts.root, 'build', 'libs', 'EcoQuest-0.1.0.jar');
+  const buildGradlePath = join(opts.root, 'build.gradle.kts');
+  let projectVersion = '0.1.0';
+  if (existsSync(buildGradlePath)) {
+    const vm = /^\s*version\s*=\s*"([^"]+)"/m.exec(readFileSync(buildGradlePath, 'utf8'));
+    if (vm) projectVersion = vm[1];
+  }
+  const jarPath = join(opts.root, 'build', 'libs', `EcoQuest-${projectVersion}.jar`);
   const jarSha256 = sha256File(jarPath);
   const ok = result.errors.length === 0;
 

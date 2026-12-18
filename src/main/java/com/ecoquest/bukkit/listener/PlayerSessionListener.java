@@ -50,6 +50,9 @@ public final class PlayerSessionListener implements Listener {
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
+        if (plugin.feedback() != null) {
+            plugin.feedback().clearPlayer(event.getPlayer().getUniqueId());
+        }
         plugin.sessionManager().remove(event.getPlayer().getUniqueId());
     }
 }
