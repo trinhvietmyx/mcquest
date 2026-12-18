@@ -11,8 +11,7 @@ import com.ecoquest.bukkit.command.QuestCommand;
 import com.ecoquest.bukkit.gui.QuestMenuGui;
 import com.ecoquest.bukkit.gui.QuestMenuListener;
 import com.ecoquest.bukkit.hook.EconomyBridge;
-import com.ecoquest.bukkit.hook.PlaceholderApiHook;
-import com.ecoquest.bukkit.hook.VaultEconomyBridge;
+import com.ecoquest.bukkit.hook.HookBootstrap;
 import com.ecoquest.bukkit.listener.PlayerSessionListener;
 import com.ecoquest.bukkit.listener.PlaytimeTrackerTask;
 import com.ecoquest.bukkit.listener.QuestObjectiveListener;
@@ -114,7 +113,7 @@ public class EcoQuestPlugin extends JavaPlugin {
         this.placedBlockTracker = new PlacedBlockTracker(ecoConfig.placedBlockCacheLimit());
         this.rewardCalculator = new DynamicRewardCalculator(streakService);
         this.claimService = new RewardClaimService(repository);
-        this.economyBridge = VaultEconomyBridge.createIfPresent();
+        this.economyBridge = HookBootstrap.initEconomy(this);
         this.rewardExecutor = new BukkitRewardExecutor(this, economyBridge);
         this.menuGui = new QuestMenuGui(this);
 
@@ -125,7 +124,7 @@ public class EcoQuestPlugin extends JavaPlugin {
                 this::handleObjectiveProgress
         );
         EcoQuestProvider.register(apiImpl);
-        PlaceholderApiHook.registerIfPresent(this);
+        HookBootstrap.initPlaceholderApi(this);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerSessionListener(this), this);

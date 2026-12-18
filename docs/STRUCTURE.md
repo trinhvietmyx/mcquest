@@ -12,6 +12,7 @@
 
 | Đường dẫn | Trách nhiệm | Khi nào thêm tệp ở đây | Cách kiểm tra |
 |---|---|---|---|
+| `README.md`, `CHANGELOG.md` | Giới thiệu, hướng dẫn nhanh và lịch sử thay đổi SemVer | Khi đổi tính năng/phiên bản | Đọc đối chiếu lệnh và phiên bản |
 | `build.gradle.kts`, `settings.gradle.kts` | Cấu hình Gradle, dependencies, sourceSet `paperTest` | Khi đổi phiên bản API/phụ thuộc | `.\gradlew.bat tasks` |
 | `src/main/java/com/ecoquest/api/` | Public API/SPI (`EcoQuestAPI`, `ObjectiveHandler`, `RewardProvider`, Events) | Khi mở rộng API cho plugin ngoài | Unit test + `EcoQuest-PaperProbe` |
 | `src/main/java/com/ecoquest/model/` | Domain models thuần Java (`QuestDefinition`, `PlayerQuest`, `PlayerProfile`, ...) | Khi thêm thuộc tính/trạng thái nghiệp vụ | JUnit 5 unit tests |

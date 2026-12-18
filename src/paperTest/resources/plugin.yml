@@ -1,0 +1,10 @@
+name: EcoQuest-PaperProbe
+version: '${version}'
+main: com.ecoquest.probe.EcoQuestPaperProbePlugin
+api-version: '1.21'
+depend:
+  - EcoQuest
+commands:
+  eqprobe:
+    description: Integration test probe for EcoQuest on Paper 1.21.11
+    usage: /eqprobe <api|setup|events|gui|doubleclaim|reroll>

@@ -104,11 +104,11 @@ Mục tiêu: Hoàn thiện công thức thưởng động có trần chống l�
 ## Mốc 4 (M4) — Giao diện Chest GUI Tiếng Việt & Bộ lệnh Người chơi / Quản trị
 Mục tiêu: Cung cấp trải nghiệm người chơi qua Chest GUI 45 slot và đầy đủ lệnh vận hành cho admin.
 
-- [ ] T04-01 · Chest GUI `/quest` 45 slot (`QuestMenuGui` & `QuestMenuListener`)
+- [x] T04-01 · Chest GUI `/quest` 45 slot (`QuestMenuGui` & `QuestMenuListener`)
   - Yêu cầu liên quan — YC-06, YC-09, PC-02, PC-04
   - Phụ thuộc — T03-02
   - Ước tính — 2–3 giờ
-  - Trạng thái — Cần xác minh
+  - Trạng thái — Đạt
   - Phạm vi — Dựng giao diện khớp phác thảo Bước 3, nhận thưởng, nhận tất cả, reroll, chặn tuyệt đối mọi thao tác trộm/kéo vật phẩm
   - Nghiệm thu — Đúng 45 slot tiếng Việt, mọi loại click/drag trong GUI bị hủy và hoạt động đúng trạng thái
   - Kiểm tra — KT-18
@@ -125,20 +125,20 @@ Mục tiêu: Cung cấp trải nghiệm người chơi qua Chest GUI 45 slot và
 ## Mốc 5 (M5) — Kiểm thử Thực tế Paper 1.21.11, Visual QA & Nghiệm thu Bước 12
 Mục tiêu: Xác minh toàn bộ hệ thống trên máy chủ Paper 1.21.11 thật, hoàn tất tài liệu vận hành và cổng nghiệm thu.
 
-- [ ] T05-01 · `EcoQuest-PaperProbe` (`src/paperTest`) & Kịch bản E2E `scripts/paper-smoke.mjs`
+- [x] T05-01 · `EcoQuest-PaperProbe` (`src/paperTest`) & Kịch bản E2E `scripts/paper-smoke.mjs`
   - Yêu cầu liên quan — YC-01..YC-13, PC-01..PC-06
   - Phụ thuộc — T04-02
   - Ước tính — 3–4 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — Probe kiểm chứng API, 7 loại nhiệm vụ, anti-exploit, GUI 45 slot & Visual QA, double-claim, crash `CLAIMING` + reconcile, hot reload, backup/restore trên Paper 1.21.11 thật
   - Nghiệm thu — Toàn bộ kịch bản trên Paper 1.21.11 PASS, SQLite khớp thực tế, log sạch lỗi bất ngờ
   - Kiểm tra — KT-20, KT-21, KT-22, KT-23
 
-- [ ] T05-02 · Hoàn thiện tài liệu, Cổng xác minh & Nghiệm thu Bước 12
+- [x] T05-02 · Hoàn thiện tài liệu, Cổng xác minh & Nghiệm thu Bước 12
   - Yêu cầu liên quan — PC-03, PC-04, PC-05, PC-06
   - Phụ thuộc — T05-01
   - Ước tính — 1–2 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — `README.md`, `CHANGELOG.md`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, `docs/STRUCTURE.md`, chạy `verify-selftest.mjs` + `verify.mjs --with-paper`, cập nhật `PROGRESS.md`
   - Nghiệm thu — Cổng xác minh trả mã 0, mọi mục bắt buộc Đạt, gói `EcoQuest-0.1.0.jar` có mã SHA-256 sẵn sàng chờ duyệt phát hành
   - Kiểm tra — KT-24
