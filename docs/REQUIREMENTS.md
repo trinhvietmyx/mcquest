@@ -1,4 +1,4 @@
-# EcoQuest — Đặc tả Yêu cầu (Bước 3 & Bước 4)
+# MCQuest — Đặc tả Yêu cầu (Bước 3 & Bước 4)
 
 Tất cả yêu cầu dưới đây được truy vết trực tiếp bằng mã `YC-*` / `PC-*` trong `planning/TODO.md` và `docs/TESTING.md`.
 
@@ -37,10 +37,10 @@ Tất cả yêu cầu dưới đây được truy vết trực tiếp bằng mã
   - *Kết quả:*
     $$\text{Hệ số tổng} = \min\Big(\text{maxTotalMultiplier},\; M_{\text{difficulty}} \times M_{\text{streak}} \times M_{\text{booster}} \times M_{\text{diminishing}}\Big)$$
     Mỗi khoản thưởng cuối cùng được tính theo khoảng `min..max` nhân với hệ số tổng (làm tròn tiền theo cấu hình).
-  - *Trường hợp lỗi:* Quyền `ecoquest.boost.<tier>` cấu hình sai số âm -> bỏ qua tier lỗi, cảnh báo log, fallback hệ số `1.0`.
+  - *Trường hợp lỗi:* Quyền `mcquest.boost.<tier>` cấu hình sai số âm -> bỏ qua tier lỗi, cảnh báo log, fallback hệ số `1.0`.
 
 - **YC-06 (Bắt buộc) — Đổi mới nhiệm vụ (`Reroll`)**
-  - *Điều kiện ban đầu:* Người chơi có quyền `ecoquest.reroll` và số lượt reroll còn lại trong chu kỳ > 0.
+  - *Điều kiện ban đầu:* Người chơi có quyền `mcquest.reroll` và số lượt reroll còn lại trong chu kỳ > 0.
   - *Hành động:* Dùng `/quest reroll <daily|weekly>` hoặc bấm nút Đổi mới trong GUI.
   - *Kết quả:* Toàn bộ nhiệm vụ đang ở trạng thái `ACTIVE` trong chu kỳ đó được thay bằng nhiệm vụ mới không trùng ID đã có trong chu kỳ, trừ đi 1 lượt reroll. Nhiệm vụ `COMPLETED`/`CLAIMING`/`CLAIMED` được giữ nguyên.
   - *Trường hợp lỗi:* Hết lượt reroll hoặc không còn nhiệm vụ `ACTIVE` nào -> từ chối thao tác, gửi thông báo tiếng Việt rõ lý do, không trừ lượt.
@@ -57,10 +57,10 @@ Tất cả yêu cầu dưới đây được truy vết trực tiếp bằng mã
   - *Kết quả:* Hệ thống khóa in-flight theo `(uuid, questRowId)`, chuyển trạng thái nguyên tử `COMPLETED -> CLAIMING` kèm `claim_token` trong SQLite, cấp thưởng trên main thread, ghi sổ `reward_ledger` với trạng thái `DELIVERED`, rồi cập nhật `CLAIMED`.
   - *Trường hợp lỗi:*
     - Click đúp đồng thời -> lượt thứ 2 bị chặn ngay lập tức, tổng phần thưởng cấp chỉ đúng 1 lần.
-    - Crash/tắt server khi đang ở `CLAIMING` -> lần khởi động/đăng nhập sau giữ nguyên trạng thái `CLAIMING` (tuyệt đối không tự chạy lại lệnh console mù quáng) và hiển thị cảnh báo để admin xử lý qua `/eqadmin reconcile`.
+    - Crash/tắt server khi đang ở `CLAIMING` -> lần khởi động/đăng nhập sau giữ nguyên trạng thái `CLAIMING` (tuyệt đối không tự chạy lại lệnh console mù quáng) và hiển thị cảnh báo để admin xử lý qua `/mcqadmin reconcile`.
 
 - **YC-09 (Bắt buộc) — Giao diện Chest GUI tiếng Việt đa màn hình (`/quest`)**
-  - *Điều kiện ban đầu:* Người chơi có quyền `ecoquest.use` (mặc định `true`).
+  - *Điều kiện ban đầu:* Người chơi có quyền `mcquest.use` (mặc định `true`).
   - *Hành động:* Gõ `/quest` (hoặc `/eq`, `/nhiemvu`) và tương tác các tab/nút điều hướng.
   - *Kết quả:* Mở Chest GUI 54 slot (`OVERVIEW`) khớp phác thảo mục 3 bên dưới với đầu người chơi thật (`PLAYER_HEAD`), icon phù hợp từng mục tiêu (`QuestIconResolver`), hiệu ứng phát sáng Glint cho nhiệm vụ đã hoàn thành, tiêu đề & thanh tiến độ Gradient MiniMessage, bộ lọc trạng thái (`ALL`/`ACTIVE`/`COMPLETED`), cùng 3 màn hình phụ: `STREAK_ROADMAP` (54 slot), `MULTIPLIER_BREAKDOWN` (54 slot) và `CONFIRM_REROLL` (27 slot xác nhận đổi mới).
   - *Trường hợp lỗi:* Mọi thao tác kéo/lấy/shift-click/bấm phím số/swap offhand trên tất cả màn hình GUI đều bị hủy sự kiện hoàn toàn, không thể lấy vật phẩm trang trí ra ngoài.
@@ -74,24 +74,24 @@ Tất cả yêu cầu dưới đây được truy vết trực tiếp bằng mã
 - **YC-10 (Bắt buộc) — Lưu trữ SQLite, Migration & Sao lưu**
   - *Điều kiện ban đầu:* Plugin khởi động lần đầu hoặc nâng cấp schema.
   - *Hành động:* Kết nối SQLite chế độ WAL, chạy `SchemaMigrator` (idempotent theo `schema_migrations`), lưu mọi cập nhật dữ liệu ngoài main tick.
-  - *Kết quả:* Dữ liệu bền vững qua restart server; `/eqadmin backup` tạo bản sao DB an toàn bằng SQLite `VACUUM INTO` / copy nhất quán.
+  - *Kết quả:* Dữ liệu bền vững qua restart server; `/mcqadmin backup` tạo bản sao DB an toàn bằng SQLite `VACUUM INTO` / copy nhất quán.
   - *Trường hợp lỗi:* Thư mục DB chưa tồn tại -> tự động tạo; nếu tệp cấu hình/backup lỗi quyền ghi -> báo lỗi tiếng Việt rõ cho admin và ghi stacktrace vào log.
 
 - **YC-11 (Bắt buộc) — Cấu hình dễ dùng & Reload nóng**
   - *Điều kiện ban đầu:* Quản trị viên chỉnh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml`.
-  - *Hành động:* Chạy `/eqadmin reload`.
+  - *Hành động:* Chạy `/mcqadmin reload`.
   - *Kết quả:* Nạp lại và kiểm tra hợp lệ toàn bộ cấu hình; nếu hợp lệ thì áp dụng ngay không cần restart server.
   - *Trường hợp lỗi:* Nếu YAML sai cú pháp hoặc thiếu trường bắt buộc -> giữ nguyên bản cấu hình đang chạy an toàn, liệt kê rõ key lỗi cho người chạy lệnh.
 
-- **YC-12 (Bắt buộc) — Bộ lệnh quản trị `/eqadmin`**
-  - *Điều kiện ban đầu:* Người gửi lệnh có quyền `ecoquest.admin` (hoặc là Console).
-  - *Hành động:* Gọi `/eqadmin reload`, `reset <player> <daily|weekly|all>`, `progress <player> <questId> <amount>`, `debug <player>`, `backup`, `reconcile <list|mark-delivered|retry> [token]`.
-  - *Kết quả:* Thực thi đúng tác vụ và phản hồi rõ ràng; người chơi không có quyền `ecoquest.admin` bị từ chối ngay.
+- **YC-12 (Bắt buộc) — Bộ lệnh quản trị `/mcqadmin`**
+  - *Điều kiện ban đầu:* Người gửi lệnh có quyền `mcquest.admin` (hoặc là Console).
+  - *Hành động:* Gọi `/mcqadmin reload`, `reset <player> <daily|weekly|all>`, `progress <player> <questId> <amount>`, `debug <player>`, `backup`, `reconcile <list|mark-delivered|retry> [token]`.
+  - *Kết quả:* Thực thi đúng tác vụ và phản hồi rõ ràng; người chơi không có quyền `mcquest.admin` bị từ chối ngay.
 
 - **YC-13 (Bắt buộc) — Tích hợp mềm Vault & PlaceholderAPI**
   - *Điều kiện ban đầu:* Server có hoặc không có plugin Vault / PlaceholderAPI.
   - *Hành động:* Plugin khởi động và phục vụ yêu cầu thưởng tiền / phân giải placeholder.
-  - *Kết quả:* Nếu có Vault -> cộng tiền qua Economy provider; nếu thiếu Vault -> tự chuyển sang `NoOpEconomyBridge` (không lỗi `ClassNotFoundException`) và cảnh báo rõ nếu có reward tiền. Nếu có PlaceholderAPI -> đăng ký expansion `ecoquest` với đủ 7 placeholder: `daily_done`, `daily_total`, `weekly_done`, `weekly_total`, `streak`, `multiplier`, `unclaimed`.
+  - *Kết quả:* Nếu có Vault -> cộng tiền qua Economy provider; nếu thiếu Vault -> tự chuyển sang `NoOpEconomyBridge` (không lỗi `ClassNotFoundException`) và cảnh báo rõ nếu có reward tiền. Nếu có PlaceholderAPI -> đăng ký expansion `mcquest` với đủ 7 placeholder: `daily_done`, `daily_total`, `weekly_done`, `weekly_total`, `streak`, `multiplier`, `unclaimed`.
 
 ## 2. Yêu cầu Phi chức năng (`PC-01` .. `PC-06`)
 
@@ -100,11 +100,11 @@ Tất cả yêu cầu dưới đây được truy vết trực tiếp bằng mã
 - **PC-03 (Bắt buộc) — Tương thích & Đóng gói:** Biên dịch với Java 21, nhắm Paper `1.21.11-R0.1-SNAPSHOT` (`api-version: '1.21'`), đóng gói thành JAR sạch không chứa class rác, khởi động sạch lỗi trên Paper 1.21.11 thật.
 - **PC-04 (Bắt buộc) — Bản địa hóa & UX:** Mặc định tiếng Việt đầy đủ (`messages_vi.yml`, `quests.yml`), hỗ trợ chuyển sang `messages_en.yml`, đạt Visual QA trên Chest GUI 45 slot.
 - **PC-05 (Bắt buộc) — Khả năng phục hồi:** SQLite WAL + `busy_timeout=5000`; migration lặp lại không lỗi; sao lưu/khôi phục nguyên vẹn dữ liệu qua restart; xử lý an toàn trạng thái `CLAIMING`.
-- **PC-06 (Bắt buộc) — Mở rộng & Thương mại hóa:** Cung cấp gói `com.ecoquest.api` ổn định (`EcoQuestAPI`, `EcoQuestProvider`, `ObjectiveHandler`, `RewardProvider`, custom events) và tách `QuestRepository` để dễ thêm backend MySQL/MariaDB ở bản thương mại.
+- **PC-06 (Bắt buộc) — Mở rộng & Thương mại hóa:** Cung cấp gói `com.mcquest.api` ổn định (`McQuestAPI`, `McQuestProvider`, `ObjectiveHandler`, `RewardProvider`, custom events) và tách `QuestRepository` để dễ thêm backend MySQL/MariaDB ở bản thương mại.
 
 ## 3. Phác thảo Giao diện Chest GUI Đa Màn Hình (CR-01 · v0.2.0)
 
-Tiêu đề mặc định: `<gradient:#10b981:#f59e0b><bold>✦ EcoQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>`
+Tiêu đề mặc định: `<gradient:#10b981:#f59e0b><bold>✦ MCQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>`
 
 ### Màn hình `OVERVIEW` (54 slot — 6 hàng × 9 cột)
 ```text
@@ -129,6 +129,6 @@ Hàng 5: [Lọc] [ # ] [RerD] [ # ] [Nhận Tất] [ # ] [RerW] [ # ] [Đóng]
 1. **Mâu thuẫn có thể xảy ra:** Nếu người chơi để đầy túi đồ và nhận thưởng có vật phẩm, cấp tiền trước rồi rơi vật phẩm hay từ chối cả hai?
    - *Chốt:* Hỗ trợ `reward.full-inventory-policy` (`DROP` mặc định cho Survival để nhận mượt mà bằng cách rơi vật phẩm có chủ/gửi thông báo ngay dưới chân, hoặc `REQUIRE_SPACE` từ chối trước khi ghi trạng thái `CLAIMING`).
 2. **Trường hợp biên `CLAIMING` khi tắt server đột ngột:** Nếu tự động retry lệnh console sau crash có nguy cơ cấp trùng item/rank qua console.
-   - *Chốt:* Ghi nhận `CLAIMING` với `claim_token` và bảng `reward_ledger`; khi server khởi động lại, giữ nguyên `CLAIMING`, thông báo cho người chơi biết đang chờ admin đối soát bằng `/eqadmin reconcile`.
+   - *Chốt:* Ghi nhận `CLAIMING` với `claim_token` và bảng `reward_ledger`; khi server khởi động lại, giữ nguyên `CLAIMING`, thông báo cho người chơi biết đang chờ admin đối soát bằng `/mcqadmin reconcile`.
 3. **Lạm phát khi ghép nhiều booster (Streak + VIP + Difficulty):**
    - *Chốt:* Luôn áp dụng trần `rewards.max-total-multiplier` (mặc định `3.0`) và hệ số giảm dần theo số nhiệm vụ đã nhận trong chu kỳ (`diminishing-returns`).

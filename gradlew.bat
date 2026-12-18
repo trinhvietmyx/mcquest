@@ -73,10 +73,10 @@ echo location of your Java installation. 1>&2
 
 
 @rem Execute Gradle
-if not defined GRADLE_USER_HOME set "GRADLE_USER_HOME=D:\DataApp\DevCache\Gradle"
-if not defined ECOQUEST_TMP set "ECOQUEST_TMP=D:\DataApp\DevCache\EcoQuest\tmp"
-set "TEMP=%ECOQUEST_TMP%"
-set "TMP=%ECOQUEST_TMP%"
+set "GRADLE_USER_HOME=%APP_HOME%\.gradle-user-home"
+set "MCQUEST_TMP=%APP_HOME%\.cache\tmp"
+set "TEMP=%MCQUEST_TMP%"
+set "TMP=%MCQUEST_TMP%"
 if not exist "%TEMP%\" mkdir "%TEMP%" || exit /b 1
 "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dgradle.user.home=%GRADLE_USER_HOME%" "-Djava.io.tmpdir=%TEMP%" "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %*
 exit /b %ERRORLEVEL%

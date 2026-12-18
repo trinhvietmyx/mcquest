@@ -10,10 +10,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const serverDir = resolve(process.env.ECOQUEST_TEST_SERVER ?? 'D:\\DataApp\\DevCache\\EcoQuest\\paper-1.21.11-test');
-const clientDir = resolve(process.env.ECOQUEST_CLIENT_DIR ?? 'D:\\DataApp\\DevCache\\EcoQuest\\minecraft-client');
-const tmpDir = resolve('D:\\DataApp\\DevCache\\EcoQuest\\tmp');
-const smokeLogPath = resolve('D:\\DataApp\\DevCache\\EcoQuest\\paper-smoke-latest.log');
+const serverDir = resolve(process.env.MCQUEST_TEST_SERVER ?? join(projectRoot, '.cache', 'paper-smoke', 'paper-1.21.11-test'));
+const clientDir = resolve(process.env.MCQUEST_CLIENT_DIR ?? join(projectRoot, '.cache', 'paper-smoke', 'minecraft-client'));
+const tmpDir = resolve(process.env.MCQUEST_TMP ?? join(projectRoot, '.cache', 'paper-smoke', 'tmp'));
+const smokeLogPath = resolve(process.env.MCQUEST_SMOKE_LOG ?? join(projectRoot, '.cache', 'paper-smoke', 'paper-smoke-latest.log'));
 
 mkdirSync(tmpDir, { recursive: true });
 assert(existsSync(join(serverDir, 'paper-1.21.11-132.jar')), `Missing Paper jar in ${serverDir}`);
@@ -28,14 +28,14 @@ const mineflayer = require('mineflayer');
 
 const buildGradle = readFileSync(join(projectRoot, 'build.gradle.kts'), 'utf8');
 const projectVersion = /^\s*version\s*=\s*"([^"]+)"/m.exec(buildGradle)?.[1] ?? '0.2.0';
-const ecoJar = join(projectRoot, 'build', 'libs', `EcoQuest-${projectVersion}.jar`);
-const probeJar = join(projectRoot, 'build', 'libs', `EcoQuest-PaperProbe-${projectVersion}.jar`);
+const ecoJar = join(projectRoot, 'build', 'libs', `MCQuest-${projectVersion}.jar`);
+const probeJar = join(projectRoot, 'build', 'libs', `MCQuest-PaperProbe-${projectVersion}.jar`);
 assert(existsSync(ecoJar), `Missing ${ecoJar}`);
 assert(existsSync(probeJar), `Missing ${probeJar}`);
 
 const pluginsDir = join(serverDir, 'plugins');
-const ecoDataDir = join(pluginsDir, 'EcoQuest');
-const dbPath = join(ecoDataDir, 'ecoquest.db');
+const ecoDataDir = join(pluginsDir, 'MCQuest');
+const dbPath = join(ecoDataDir, 'mcquest.db');
 
 const allRunLogs = [];
 
@@ -59,7 +59,7 @@ function startPaper() {
   rl.on('line', (line) => {
     lines.push(line);
     allRunLogs.push(line);
-    if (/EcoQuest|PROBE_|Done \(|ERROR|Exception/.test(line)) {
+    if (/MCQuest|PROBE_|Done \(|ERROR|Exception/.test(line)) {
       console.log(line);
     }
   });
@@ -130,7 +130,7 @@ async function connectPlayer(name = 'EcoTester') {
   const messages = [];
   bot.on('messagestr', (msg) => {
     messages.push(msg);
-    if (/EcoQuest|Hoàn thành|Đã nhận|đối soát|Chuỗi ngày/.test(msg)) {
+    if (/MCQuest|Hoàn thành|Đã nhận|đối soát|Chuỗi ngày/.test(msg)) {
       console.log(`[client:${name}] ${msg}`);
     }
   });
@@ -158,15 +158,20 @@ function extractNbtText(node) {
 }
 
 async function run() {
-  // Clean old plugin jars to prevent loading stale versions side-by-side
+  // Clean old plugin jars (including legacy EcoQuest jars) to prevent loading stale versions side-by-side
   rmSync(ecoDataDir, { recursive: true, force: true });
+  rmSync(join(pluginsDir, 'EcoQuest'), { recursive: true, force: true });
   rmSync(join(pluginsDir, 'EcoQuest-0.1.0.jar'), { force: true });
+  rmSync(join(pluginsDir, 'EcoQuest-0.2.0.jar'), { force: true });
   rmSync(join(pluginsDir, 'EcoQuest-PaperProbe-0.1.0.jar'), { force: true });
-  rmSync(join(pluginsDir, `EcoQuest-${projectVersion}.jar`), { force: true });
-  rmSync(join(pluginsDir, `EcoQuest-PaperProbe-${projectVersion}.jar`), { force: true });
+  rmSync(join(pluginsDir, 'EcoQuest-PaperProbe-0.2.0.jar'), { force: true });
+  rmSync(join(pluginsDir, 'MCQuest-0.1.0.jar'), { force: true });
+  rmSync(join(pluginsDir, 'MCQuest-PaperProbe-0.1.0.jar'), { force: true });
+  rmSync(join(pluginsDir, `MCQuest-${projectVersion}.jar`), { force: true });
+  rmSync(join(pluginsDir, `MCQuest-PaperProbe-${projectVersion}.jar`), { force: true });
   mkdirSync(pluginsDir, { recursive: true });
-  cpSync(ecoJar, join(pluginsDir, `EcoQuest-${projectVersion}.jar`));
-  cpSync(probeJar, join(pluginsDir, `EcoQuest-PaperProbe-${projectVersion}.jar`));
+  cpSync(ecoJar, join(pluginsDir, `MCQuest-${projectVersion}.jar`));
+  cpSync(probeJar, join(pluginsDir, `MCQuest-PaperProbe-${projectVersion}.jar`));
 
   // ================= PHASE 1: Fresh E2E =================
   console.log(`--- Phase 1: Fresh Paper 1.21.11 E2E (v${projectVersion}) ---`);
@@ -174,26 +179,26 @@ async function run() {
   let backupFilePath = null;
   try {
     await srv.waitFor(/Done \(/, 0, 120000);
-    await srv.waitFor(new RegExp(`\\[EcoQuest\\] EcoQuest v${projectVersion.replace(/\./g, '\\.')} enabled`), 0, 5000);
-    await srv.waitFor(new RegExp(`\\[EcoQuest-PaperProbe\\] EcoQuest-PaperProbe v${projectVersion.replace(/\./g, '\\.')} enabled`), 0, 5000);
+    await srv.waitFor(new RegExp(`\\[MCQuest\\] MCQuest v${projectVersion.replace(/\./g, '\\.')} enabled`), 0, 5000);
+    await srv.waitFor(new RegExp(`\\[MCQuest-PaperProbe\\] MCQuest-PaperProbe v${projectVersion.replace(/\./g, '\\.')} enabled`), 0, 5000);
 
     const { bot } = await connectPlayer('EcoTester');
     await delay(1500);
 
     let mark = srv.lines.length;
-    srv.send('eqprobe api');
+    srv.send('mcqprobe api');
     await srv.waitFor(/PROBE_API_OK.*handler=true/, mark, 8000);
 
     mark = srv.lines.length;
-    srv.send('eqprobe setup EcoTester');
+    srv.send('mcqprobe setup EcoTester');
     await srv.waitFor(/PROBE_SETUP_OK total=5 daily=3 weekly=2/, mark, 8000);
 
     mark = srv.lines.length;
-    srv.send('eqprobe events EcoTester');
+    srv.send('mcqprobe events EcoTester');
     await srv.waitFor(/PROBE_EVENTS_OK tracked=true consumed=true spawnerTag=true craftTested=true/, mark, 10000);
 
     mark = srv.lines.length;
-    srv.send('eqprobe gui EcoTester');
+    srv.send('mcqprobe gui EcoTester');
     await srv.waitFor(/PROBE_GUI_OK size=54 views=4 filter=ACTIVE.*antiTheft=true/, mark, 8000);
 
     // Real client /quest open check (Visual QA via real Minecraft window packet)
@@ -203,17 +208,17 @@ async function run() {
     assert(window.slots.length >= 54, `Expected >=54 GUI slots, got ${window.slots.length}`);
     const winTitle = extractNbtText(window.title);
     console.log(`[client:EcoTester] GUI title="${winTitle}" slots=${window.slots.length}`);
-    assert(winTitle.includes('EcoQuest') && winTitle.includes('Nhiệm Vụ Survival'),
-      `Expected EcoQuest & Nhiệm Vụ Survival in window title, got "${winTitle}"`);
+    assert(winTitle.includes('MCQuest') && winTitle.includes('Nhiệm Vụ Survival'),
+      `Expected MCQuest & Nhiệm Vụ Survival in window title, got "${winTitle}"`);
     bot.closeWindow(window);
     await delay(300);
 
     mark = srv.lines.length;
-    srv.send('eqprobe doubleclaim EcoTester');
+    srv.send('mcqprobe doubleclaim EcoTester');
     await srv.waitFor(/PROBE_DOUBLECLAIM_OK.*deliveries=1/, mark, 10000);
 
     mark = srv.lines.length;
-    srv.send('eqprobe reroll EcoTester');
+    srv.send('mcqprobe reroll EcoTester');
     await srv.waitFor(/PROBE_REROLL_OK/, mark, 8000);
     await delay(800);
 
@@ -222,17 +227,17 @@ async function run() {
     const validCfg = readFileSync(cfgPath, 'utf8');
     writeFileSync(cfgPath, validCfg.replace('Asia/Ho_Chi_Minh', 'Invalid/Timezone'), 'utf8');
     mark = srv.lines.length;
-    srv.send('eqadmin reload');
+    srv.send('mcqadmin reload');
     await srv.waitFor(/Nạp lại cấu hình thất bại/, mark, 8000);
 
     writeFileSync(cfgPath, validCfg, 'utf8');
     mark = srv.lines.length;
-    srv.send('eqadmin reload');
-    await srv.waitFor(/Đã nạp lại cấu hình EcoQuest thành công \(14 nhiệm vụ\)/, mark, 8000);
+    srv.send('mcqadmin reload');
+    await srv.waitFor(/Đã nạp lại cấu hình MCQuest thành công \(14 nhiệm vụ\)/, mark, 8000);
 
     // Backup test
     mark = srv.lines.length;
-    srv.send('eqadmin backup');
+    srv.send('mcqadmin backup');
     const backupLine = await srv.waitFor(/Đã sao lưu dữ liệu thành công tại: (.+\.db)/, mark, 10000);
     const m = /Đã sao lưu dữ liệu thành công tại: (.+\.db)/.exec(backupLine);
     assert(m && m[1], 'Backup path must be reported');
@@ -287,11 +292,11 @@ async function run() {
     assert(messages.some((m) => m.includes('đối soát')), 'Login must warn player about pending reconciliation');
 
     let mark = srv.lines.length;
-    srv.send('eqadmin reconcile list');
+    srv.send('mcqadmin reconcile list');
     await srv.waitFor(new RegExp(crashToken), mark, 8000);
 
     mark = srv.lines.length;
-    srv.send(`eqadmin reconcile retry ${crashToken}`);
+    srv.send(`mcqadmin reconcile retry ${crashToken}`);
     await srv.waitFor(new RegExp(`Đã xử lý đối soát giao dịch ${crashToken} \\(retry\\)`), mark, 8000);
 
     bot.quit();
@@ -314,7 +319,7 @@ async function run() {
     const { bot } = await connectPlayer('EcoTester');
     await delay(1200);
     let mark = srv.lines.length;
-    srv.send('eqadmin reconcile list');
+    srv.send('mcqadmin reconcile list');
     await srv.waitFor(/Không có giao dịch nhận thưởng nào bị kẹt/, mark, 8000);
     bot.quit();
     await delay(500);

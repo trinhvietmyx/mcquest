@@ -1,4 +1,4 @@
-# EcoQuest Configuration
+# MCQuest Configuration
 language: vi
 
 cycle:
@@ -42,7 +42,7 @@ playtime:
   check-interval-seconds: 60
 
 gui:
-  title: "<gradient:#10b981:#f59e0b><bold>✦ EcoQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>"
+  title: "<gradient:#10b981:#f59e0b><bold>✦ MCQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>"
   sounds-enabled: true
   bossbar-enabled: true
   bossbar-duration-seconds: 4

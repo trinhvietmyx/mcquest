@@ -1,4 +1,4 @@
-# EcoQuest — Danh sách Công việc Theo Mốc (TODO)
+# MCQuest — Danh sách Công việc Theo Mốc (TODO)
 
 Quy ước trạng thái: `Chờ` → `Đang làm` → `Cần xác minh` → `Đạt` (chỉ đánh dấu `[x]` khi có bằng chứng kiểm thử đạt trong `docs/TESTING.md`).
 
@@ -10,16 +10,16 @@ Mục tiêu: Dựng bộ khung chuẩn VIBE-CODING Pro v1.3, tầng cấu hình/
   - Phụ thuộc — Preflight môi trường đạt
   - Ước tính — 1–2 giờ
   - Trạng thái — Đạt
-  - Phạm vi — Tạo `ecoquest/`, wrapper Gradle, `build.gradle.kts`, `.gitignore`, các tệp `docs/*` và `planning/*`
+  - Phạm vi — Tạo `mcquest/`, wrapper Gradle, `build.gradle.kts`, `.gitignore`, các tệp `docs/*` và `planning/*`
   - Nghiệm thu — Cây thư mục khớp `docs/STRUCTURE.md`, đầy đủ mã `YC-*`/`PC-*`/`T*`/`KT-*`
   - Kiểm tra — KT-01
 
-- [x] T01-02 · Khung `EcoQuestPlugin`, Config YAML, Validator và Localization (VI/EN)
+- [x] T01-02 · Khung `McQuestPlugin`, Config YAML, Validator và Localization (VI/EN)
   - Yêu cầu liên quan — YC-11, PC-03, PC-04
   - Phụ thuộc — T01-01
   - Ước tính — 2–3 giờ
   - Trạng thái — Đạt
-  - Phạm vi — `plugin.yml`, `config.yml`, `quests.yml` (14 nhiệm vụ mẫu), `messages_vi.yml`, `messages_en.yml`, `ConfigLoader`, `MessageService`, `EcoQuestPlugin`
+  - Phạm vi — `plugin.yml`, `config.yml`, `quests.yml` (14 nhiệm vụ mẫu), `messages_vi.yml`, `messages_en.yml`, `ConfigLoader`, `MessageService`, `McQuestPlugin`
   - Nghiệm thu — Cấu hình hợp lệ nạp đúng; YAML/giá trị sai báo lỗi rõ theo key và giữ bản cũ khi reload
   - Kiểm tra — KT-02, KT-03
 
@@ -37,20 +37,20 @@ Mục tiêu: Dựng bộ khung chuẩn VIBE-CODING Pro v1.3, tầng cấu hình/
   - Phụ thuộc — T01-02, T01-03
   - Ước tính — 1–2 giờ
   - Trạng thái — Đạt
-  - Phạm vi — `scripts/verify.mjs`, `scripts/verify-selftest.mjs`, dựng server thử tại `D:\DataApp\DevCache\EcoQuest\paper-1.21.11-test` và chạy nạp plugin đầu tiên
-  - Nghiệm thu — `verify-selftest.mjs` đạt 5/5; Paper 1.21.11 bật & tắt `EcoQuest-0.1.0.jar` sạch lỗi
+  - Phạm vi — `scripts/verify.mjs`, `scripts/verify-selftest.mjs`, dựng server thử tại `.cache/paper-smoke/paper-1.21.11-test` và chạy nạp plugin đầu tiên
+  - Nghiệm thu — `verify-selftest.mjs` đạt 5/5; Paper 1.21.11 bật & tắt `MCQuest-0.1.0.jar` sạch lỗi
   - Kiểm tra — KT-06, KT-07
 
 ## Mốc 2 (M2) — Public API, Chu kỳ Daily/Weekly, Streak & 7 Loại Nhiệm vụ Survival
 Mục tiêu: Hoàn thiện lõi nghiệp vụ chu kỳ thời gian Việt Nam, public SPI thương mại và theo dõi 7 loại mục tiêu kèm chống gian lận.
 
-- [x] T02-01 · Public API/SPI (`com.ecoquest.api`) và Domain Models
+- [x] T02-01 · Public API/SPI (`com.mcquest.api`) và Domain Models
   - Yêu cầu liên quan — PC-06
   - Phụ thuộc — T01-02
   - Ước tính — 1–2 giờ
   - Trạng thái — Đạt
-  - Phạm vi — `EcoQuestAPI`, `EcoQuestProvider`, `ObjectiveType`, `ObjectiveHandler`, `RewardProvider`, custom Bukkit events, model records
-  - Nghiệm thu — Đăng ký/truy cập `EcoQuestProvider.get()` hoạt động, custom handler/event biên dịch và chạy đúng
+  - Phạm vi — `McQuestAPI`, `McQuestProvider`, `ObjectiveType`, `ObjectiveHandler`, `RewardProvider`, custom Bukkit events, model records
+  - Nghiệm thu — Đăng ký/truy cập `McQuestProvider.get()` hoạt động, custom handler/event biên dịch và chạy đúng
   - Kiểm tra — KT-08
 
 - [x] T02-02 · `CycleClock`, `StreakService` và `QuestAssignmentService`
@@ -113,19 +113,19 @@ Mục tiêu: Cung cấp trải nghiệm người chơi qua Chest GUI 45 slot và
   - Nghiệm thu — Đúng 45 slot tiếng Việt, mọi loại click/drag trong GUI bị hủy và hoạt động đúng trạng thái
   - Kiểm tra — KT-18
 
-- [x] T04-02 · Bộ lệnh `/quest` và `/eqadmin` kèm TabCompleter & Phân quyền
+- [x] T04-02 · Bộ lệnh `/quest` và `/mcqadmin` kèm TabCompleter & Phân quyền
   - Yêu cầu liên quan — YC-06, YC-10, YC-11, YC-12, PC-02
   - Phụ thuộc — T04-01
   - Ước tính — 2–3 giờ
   - Trạng thái — Đạt
-  - Phạm vi — `/quest [claim|info|streak|reroll]`, `/eqadmin <reload|reset|progress|debug|backup|reconcile>`
+  - Phạm vi — `/quest [claim|info|streak|reroll]`, `/mcqadmin <reload|reset|progress|debug|backup|reconcile>`
   - Nghiệm thu — Thiếu quyền bị từ chối; đủ quyền thực thi đúng từng subcommand và TabCompleter
   - Kiểm tra — KT-19
 
 ## Mốc 5 (M5) — Kiểm thử Thực tế Paper 1.21.11, Visual QA & Nghiệm thu Bước 12
 Mục tiêu: Xác minh toàn bộ hệ thống trên máy chủ Paper 1.21.11 thật, hoàn tất tài liệu vận hành và cổng nghiệm thu.
 
-- [x] T05-01 · `EcoQuest-PaperProbe` (`src/paperTest`) & Kịch bản E2E `scripts/paper-smoke.mjs`
+- [x] T05-01 · `MCQuest-PaperProbe` (`src/paperTest`) & Kịch bản E2E `scripts/paper-smoke.mjs`
   - Yêu cầu liên quan — YC-01..YC-13, PC-01..PC-06
   - Phụ thuộc — T04-02
   - Ước tính — 3–4 giờ
@@ -140,7 +140,7 @@ Mục tiêu: Xác minh toàn bộ hệ thống trên máy chủ Paper 1.21.11 th
   - Ước tính — 1–2 giờ
   - Trạng thái — Đạt
   - Phạm vi — `README.md`, `CHANGELOG.md`, `docs/DEPLOYMENT.md`, `docs/TESTING.md`, `docs/STRUCTURE.md`, chạy `verify-selftest.mjs` + `verify.mjs --with-paper`, cập nhật `PROGRESS.md`
-  - Nghiệm thu — Cổng xác minh trả mã 0, mọi mục bắt buộc Đạt, gói `EcoQuest-0.1.0.jar` có mã SHA-256 sẵn sàng chờ duyệt phát hành
+  - Nghiệm thu — Cổng xác minh trả mã 0, mọi mục bắt buộc Đạt, gói `MCQuest-0.1.0.jar` có mã SHA-256 sẵn sàng chờ duyệt phát hành
   - Kiểm tra — KT-24
 
 ## Mốc 6 (M6) — CR-01 (v0.2.0): Nâng cấp Premium In-Game UI & HUD
@@ -151,7 +151,7 @@ Mục tiêu: Nâng cấp Chest GUI lên 54 slot đa màn hình (`OVERVIEW`, `STR
   - Phụ thuộc — T05-02
   - Ước tính — 1–2 giờ
   - Trạng thái — Đạt
-  - Phạm vi — `config.yml`, `EcoQuestConfig`, `ConfigLoader`, `QuestFeedbackService`, nối vào `EcoQuestPlugin` & `PlayerSessionListener`
+  - Phạm vi — `config.yml`, `McQuestConfig`, `ConfigLoader`, `QuestFeedbackService`, nối vào `McQuestPlugin` & `PlayerSessionListener`
   - Nghiệm thu — `config.yml` cũ thiếu key `gui.*` mới vẫn nạp sạch với giá trị mặc định; BossBar/Title/Sound hoạt động và giải phóng sạch khi quit/disable
   - Kiểm tra — KT-25
 
@@ -169,10 +169,10 @@ Mục tiêu: Nâng cấp Chest GUI lên 54 slot đa màn hình (`OVERVIEW`, `STR
   - Phụ thuộc — T06-02
   - Ước tính — 1–2 giờ
   - Trạng thái — Đạt
-  - Phạm vi — Cập nhật unit tests, `EcoQuestPaperProbePlugin`, `paper-smoke.mjs`, `verify.mjs` đọc version động, `README.md`, `CHANGELOG.md`, `TESTING.md`, `PROGRESS.md`
+  - Phạm vi — Cập nhật unit tests, `McQuestPaperProbePlugin`, `paper-smoke.mjs`, `verify.mjs` đọc version động, `README.md`, `CHANGELOG.md`, `TESTING.md`, `PROGRESS.md`
   - Nghiệm thu — `clean test jar paperTestJar`, `verify-selftest.mjs` (5/5) và `verify.mjs --with-paper` trả mã 0 cho bản `0.2.0`
   - Kiểm tra — KT-21, KT-23, KT-24, KT-27
 
 ## Nợ kỹ thuật ngoài phạm vi MVP (để v1.1+)
 - Hỗ trợ MySQL/MariaDB cho mạng multi-server (`QuestRepository` đã tách sẵn giao diện, ưu tiên trung bình, xem xét ở v1.1).
-- Giao diện xác nhận/nhận phần thưởng liên server hoặc MythicMobs/ItemsAdder adapter tích hợp sẵn (ưu tiên thấp, có thể cài qua `com.ecoquest.api` SPI).
+- Giao diện xác nhận/nhận phần thưởng liên server hoặc MythicMobs/ItemsAdder adapter tích hợp sẵn (ưu tiên thấp, có thể cài qua `com.mcquest.api` SPI).

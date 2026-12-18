@@ -295,7 +295,7 @@ export function runVerify(opts) {
   if (result.errors.length === 0 && !opts.skipGradle) {
     try {
       const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
-      const env = { ...process.env, GRADLE_USER_HOME: process.env.GRADLE_USER_HOME || 'D:\\DataApp\\DevCache\\Gradle' };
+      const env = { ...process.env, GRADLE_USER_HOME: join(opts.root, '.gradle-user-home') };
       execFileSync(gradlew, ['test', 'jar', 'paperTestJar', '--no-daemon'], {
         cwd: opts.root,
         env,
@@ -326,7 +326,7 @@ export function runVerify(opts) {
     const vm = /^\s*version\s*=\s*"([^"]+)"/m.exec(readFileSync(buildGradlePath, 'utf8'));
     if (vm) projectVersion = vm[1];
   }
-  const jarPath = join(opts.root, 'build', 'libs', `EcoQuest-${projectVersion}.jar`);
+  const jarPath = join(opts.root, 'build', 'libs', `MCQuest-${projectVersion}.jar`);
   const jarSha256 = sha256File(jarPath);
   const ok = result.errors.length === 0;
 
@@ -344,7 +344,7 @@ export function runVerify(opts) {
   if (opts.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log(`=== EcoQuest Verification Gate ===`);
+    console.log(`=== MCQuest Verification Gate ===`);
     console.log(`Status       : ${ok ? 'PASS' : 'FAIL'}`);
     console.log(`Fingerprint  : ${fingerprint}`);
     console.log(`JAR SHA-256  : ${jarSha256 ?? 'not built'}`);

@@ -1,8 +1,8 @@
-# EcoQuest — Tổng quan Dự án
+# MCQuest — Tổng quan Dự án
 
 ## 1. Tóm tắt (Bước 1)
-- **Định vị sản phẩm:** Tôi làm **EcoQuest** cho **chủ server Minecraft Survival Việt Nam và người chơi Survival** để họ có thể **tham gia hệ thống nhiệm vụ hằng ngày, hằng tuần trực quan bằng tiếng Việt với phần thưởng động công bằng, ổn định và dễ mở rộng thương mại**.
-- **Tình huống sử dụng tiêu biểu:** Người chơi mới vào server Survival gõ `/quest`, mở giao diện rương tiếng Việt thấy 3 nhiệm vụ ngày (ví dụ: chặt 64 gỗ sồi, hạ 15 thây ma, thu hoạch 32 lúa mì) và 2 nhiệm vụ tuần (đào 12 quặng kim cương, chơi đủ 120 phút). Khi hoàn thành, người chơi bấm trực tiếp vào biểu tượng nhiệm vụ để nhận tiền Vault + vật phẩm thưởng được nhân thêm theo chuỗi ngày (Streak) và quyền VIP (`ecoquest.boost.<tier>`), đồng thời không thể lợi dụng đặt lại khối hoặc bấm đúp để nhận trùng thưởng.
+- **Định vị sản phẩm:** Tôi làm **MCQuest** cho **chủ server Minecraft Survival Việt Nam và người chơi Survival** để họ có thể **tham gia hệ thống nhiệm vụ hằng ngày, hằng tuần trực quan bằng tiếng Việt với phần thưởng động công bằng, ổn định và dễ mở rộng thương mại**.
+- **Tình huống sử dụng tiêu biểu:** Người chơi mới vào server Survival gõ `/quest`, mở giao diện rương tiếng Việt thấy 3 nhiệm vụ ngày (ví dụ: chặt 64 gỗ sồi, hạ 15 thây ma, thu hoạch 32 lúa mì) và 2 nhiệm vụ tuần (đào 12 quặng kim cương, chơi đủ 120 phút). Khi hoàn thành, người chơi bấm trực tiếp vào biểu tượng nhiệm vụ để nhận tiền Vault + vật phẩm thưởng được nhân thêm theo chuỗi ngày (Streak) và quyền VIP (`mcquest.boost.<tier>`), đồng thời không thể lợi dụng đặt lại khối hoặc bấm đúp để nhận trùng thưởng.
 
 ## 2. Profile Dự án & Môi trường
 - **Profile chính:** `Minecraft Plugin` (Paper 1.21.x, Java 21, Gradle 9.5.0).
@@ -18,10 +18,10 @@
   - Cơ chế chống gian lận cơ bản (đặt-rồi-đào, cây chưa chín, spawner mob, shift-click craft).
   - Phần thưởng động (tiền Vault, vật phẩm, lệnh console) nhân theo độ khó + streak + permission booster + giới hạn trần chống lạm phát.
   - Đổi mới nhiệm vụ (`reroll`) có giới hạn lượt theo chu kỳ.
-  - Nhận thưởng nguyên tử 2 pha chống trùng thưởng + sổ cái `reward_ledger` + lệnh đối soát `/eqadmin reconcile`.
+  - Nhận thưởng nguyên tử 2 pha chống trùng thưởng + sổ cái `reward_ledger` + lệnh đối soát `/mcqadmin reconcile`.
   - Chest GUI tiếng Việt 45 slot trực quan, chặn lấy/kéo vật phẩm.
-  - Lưu trữ SQLite WAL bền vững, migration v1, sao lưu (`/eqadmin backup`), tải lại nóng (`/eqadmin reload`).
-  - Tích hợp mềm Vault & PlaceholderAPI; gói Public API (`com.ecoquest.api`) phục vụ mở rộng/thương mại.
+  - Lưu trữ SQLite WAL bền vững, migration v1, sao lưu (`/mcqadmin backup`), tải lại nóng (`/mcqadmin reload`).
+  - Tích hợp mềm Vault & PlaceholderAPI; gói Public API (`com.mcquest.api`) phục vụ mở rộng/thương mại.
 - **Để sau (v1.1+):**
   - Lưu trữ MySQL/MariaDB dùng chung cho mạng BungeeCord/Velocity.
   - Battle Pass theo mùa, nhiệm vụ theo nhóm/Guild, MythicMobs/ItemsAdder/Oraxen adapter tích hợp sẵn.
@@ -30,6 +30,6 @@
   - Web dashboard quản trị, Discord webhook/bot, hỗ trợ Minecraft < 1.21 hoặc server offline-mode tự xác thực mật khẩu.
 
 ## 4. Tiêu chí Thành công (Dấu hiệu MVP có ích)
-1. Chủ server chỉ cần thả `EcoQuest-0.1.0.jar` vào thư mục `plugins/` của Paper 1.21.11 là chạy sạch lỗi cả khi có hoặc không có Vault/PlaceholderAPI.
+1. Chủ server chỉ cần thả `MCQuest-0.1.0.jar` vào thư mục `plugins/` của Paper 1.21.11 là chạy sạch lỗi cả khi có hoặc không có Vault/PlaceholderAPI.
 2. Toàn bộ luồng Daily/Weekly/Streak/Dynamic Reward/Reroll/GUI/Backup/Reconcile hoạt động đúng qua kịch bản kiểm thử tự động và trên Paper 1.21.11 thật.
 3. Không xảy ra trùng thưởng khi bấm liên tục hoặc sự cố gián đoạn giữa chừng.

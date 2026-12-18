@@ -1,1 +1,1 @@
-rootProject.name = "EcoQuest"
+rootProject.name = "MCQuest"

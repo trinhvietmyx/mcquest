@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { computeRepoFingerprint, validateTraceability } from './verify.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const tempBase = mkdtempSync(join(tmpdir(), 'ecoquest-verify-selftest-'));
+const tempBase = mkdtempSync(join(tmpdir(), 'mcquest-verify-selftest-'));
 
 function createFixture(name) {
   const dir = join(tempBase, name);

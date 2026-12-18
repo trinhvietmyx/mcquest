@@ -1,17 +1,17 @@
-# EcoQuest — Kiến trúc Hệ thống (Bước 5)
+# MCQuest — Kiến trúc Hệ thống (Bước 5)
 
 ## 1. Kiến trúc Phân lớp & Ranh giới Thành phần
 
 ```text
 +-------------------------------------------------------------------+
 |                   Paper / Bukkit Adapter Layer                    |
-|  EcoQuestPlugin · Listeners · QuestMenuGui · Commands · Hooks     |
+|  McQuestPlugin · Listeners · QuestMenuGui · Commands · Hooks     |
 +-------------------------------------------------------------------+
          |                                      |
          v                                      v
 +-------------------------------+   +-------------------------------+
 |     Public API / SPI Layer    |   |   Pure Java Service Layer     |
-|  EcoQuestAPI · ObjectiveType  |   | CycleClock · StreakService    |
+|  McQuestAPI · ObjectiveType  |   | CycleClock · StreakService    |
 |  ObjectiveHandler · Events    |   | DynamicRewardCalculator       |
 +-------------------------------+   | QuestAssignment/Progress/Claim|
                                     +-------------------------------+
@@ -25,7 +25,7 @@
                                     +-------------------------------+
 ```
 
-- **Hướng phụ thuộc:** `bukkit` -> `service` + `config` + `api` + `storage`; `service` -> `model` + `config` + `storage` (interface); `model` & `api` không phụ thuộc ngược vào `storage` hay `bukkit` (ngoại trừ các custom Bukkit `Event` nằm trong `com.ecoquest.api.event`).
+- **Hướng phụ thuộc:** `bukkit` -> `service` + `config` + `api` + `storage`; `service` -> `model` + `config` + `storage` (interface); `model` & `api` không phụ thuộc ngược vào `storage` hay `bukkit` (ngoại trừ các custom Bukkit `Event` nằm trong `com.mcquest.api.event`).
 - **Tách luồng (Threading Model):**
   - Toàn bộ thao tác đọc/ghi SQLite chạy qua `SingleThreadExecutor` riêng của `DatabaseManager`.
   - Trạng thái người chơi online được cache trong bộ nhớ (`ConcurrentHashMap<UUID, PlayerSession>`) khi `PlayerJoinEvent` tải xong async; listener gameplay cập nhật tiến độ tức thời trên main thread và đẩy tác vụ lưu bền vững vào hàng đợi async.
@@ -59,14 +59,14 @@
 3. **Dịch vụ bên thứ ba nào có tính phí hoặc giới hạn sử dụng?**
    - Không có dịch vụ đám mây bên thứ ba. Vault và PlaceholderAPI chạy cục bộ trên server Paper.
 4. **Dữ liệu được sao lưu thế nào?**
-   - Dùng `/eqadmin backup` (thực thi `VACUUM INTO` hoặc sao chép nhất quán trên single-thread DB executor) lưu ra `plugins/EcoQuest/backups/ecoquest-backup-<timestamp>.db` kèm lịch sử `reward_ledger` để đối soát.
+   - Dùng `/mcqadmin backup` (thực thi `VACUUM INTO` hoặc sao chép nhất quán trên single-thread DB executor) lưu ra `plugins/MCQuest/backups/mcquest-backup-<timestamp>.db` kèm lịch sử `reward_ledger` để đối soát.
 
 ## 5. Chuẩn Kỹ thuật & Kế hoạch Xác minh (Bước 5.2 & 5.3)
 
 - **Runtime & Build:** Java 21 (`21.0.8` LTS), Gradle `9.5.0`, Paper API `1.21.11-R0.1-SNAPSHOT`, SQLite JDBC `3.49.1.0`, VaultAPI `1.7.1`, PlaceholderAPI `2.11.6`.
 - **Lệnh xác minh chuẩn:**
-  - Biên dịch & kiểm thử đơn vị/tích hợp: `.\gradlew.bat clean test jar paperTestJar` (với `GRADLE_USER_HOME=D:\DataApp\DevCache\Gradle`).
+  - Biên dịch & kiểm thử đơn vị/tích hợp: `.\gradlew.bat clean test jar paperTestJar` (với `GRADLE_USER_HOME=.gradle-user-home`).
   - Self-test cổng xác minh: `node scripts/verify-selftest.mjs` (5 fixture Bước 9.1).
   - Xác minh tổng hợp + Paper E2E: `node scripts/verify.mjs --with-paper`.
 - **Tiêu chí Visual QA & Paper thật:**
-  - Server Paper `1.21.11-132` chạy tại `D:\DataApp\DevCache\EcoQuest\paper-1.21.11-test` (loopback `127.0.0.1`), nạp `EcoQuest-<version>.jar` + `EcoQuest-PaperProbe-<version>.jar`, xác minh toàn bộ kịch bản 7 nhiệm vụ, anti-exploit, Premium GUI 54 slot đa màn hình (`OVERVIEW`, `STREAK_ROADMAP`, `MULTIPLIER_BREAKDOWN`, `CONFIRM_REROLL_*`), HUD (`BossBar`/`Title`/`Sound`), double-claim, crash recovery `CLAIMING`, backup/restore, hot reload không có `ERROR` / `Exception` bất ngờ.
+  - Server Paper `1.21.11-132` chạy tại `.cache/paper-smoke/paper-1.21.11-test` (loopback `127.0.0.1`), nạp `MCQuest-<version>.jar` + `MCQuest-PaperProbe-<version>.jar`, xác minh toàn bộ kịch bản 7 nhiệm vụ, anti-exploit, Premium GUI 54 slot đa màn hình (`OVERVIEW`, `STREAK_ROADMAP`, `MULTIPLIER_BREAKDOWN`, `CONFIRM_REROLL_*`), HUD (`BossBar`/`Title`/`Sound`), double-claim, crash recovery `CLAIMING`, backup/restore, hot reload không có `ERROR` / `Exception` bất ngờ.

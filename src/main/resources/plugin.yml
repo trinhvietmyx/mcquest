@@ -1,37 +1,38 @@
-name: EcoQuest
+name: MCQuest
 version: '${version}'
-main: com.ecoquest.bukkit.EcoQuestPlugin
+main: com.mcquest.bukkit.McQuestPlugin
 api-version: '1.21'
 description: Hệ thống nhiệm vụ hằng ngày, hằng tuần và phần thưởng động cho server Minecraft Survival Việt Nam
-author: EcoQuest
+author: MCQuest
 softdepend:
   - Vault
   - PlaceholderAPI
 
 commands:
   quest:
-    description: Mở giao diện nhiệm vụ EcoQuest và thao tác nhận thưởng/đổi mới
+    description: Mở giao diện nhiệm vụ MCQuest và thao tác nhận thưởng/đổi mới
     usage: /quest [claim [id]|info|streak|reroll <daily|weekly>]
-    aliases: [eq, ecoquest, nhiemvu]
-    permission: ecoquest.use
-  eqadmin:
-    description: Lệnh quản trị EcoQuest
-    usage: /eqadmin <reload|reset|progress|debug|backup|reconcile>
-    permission: ecoquest.admin
+    aliases: [mcq, mcquest, nhiemvu]
+    permission: mcquest.use
+  mcqadmin:
+    description: Lệnh quản trị MCQuest
+    usage: /mcqadmin <reload|reset|progress|debug|backup|reconcile>
+    aliases: [eqadmin]
+    permission: mcquest.admin
 
 permissions:
-  ecoquest.use:
+  mcquest.use:
     description: Cho phép dùng /quest, xem tiến độ và nhận thưởng
     default: true
-  ecoquest.reroll:
+  mcquest.reroll:
     description: Cho phép đổi mới nhiệm vụ trong giới hạn lượt chu kỳ
     default: true
-  ecoquest.admin:
-    description: Toàn quyền quản trị EcoQuest
+  mcquest.admin:
+    description: Toàn quyền quản trị MCQuest
     default: op
-  ecoquest.boost.vip:
+  mcquest.boost.vip:
     description: Booster thưởng động bậc VIP
     default: false
-  ecoquest.boost.mvp:
+  mcquest.boost.mvp:
     description: Booster thưởng động bậc MVP
     default: false

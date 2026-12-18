@@ -2,7 +2,7 @@ plugins {
     java
 }
 
-group = "com.ecoquest"
+group = "com.mcquest"
 version = "0.2.0"
 
 repositories {
@@ -79,12 +79,12 @@ tasks.named<ProcessResources>("processPaperTestResources") {
 }
 
 tasks.jar {
-    archiveBaseName.set("EcoQuest")
+    archiveBaseName.set("MCQuest")
 }
 
 tasks.register<Jar>("paperTestJar") {
     group = "verification"
     description = "Build the separate test probe plugin for a local Paper server."
-    archiveBaseName.set("EcoQuest-PaperProbe")
+    archiveBaseName.set("MCQuest-PaperProbe")
     from(paperTest.output)
 }
