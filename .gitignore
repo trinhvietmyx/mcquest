@@ -1,0 +1,13 @@
+.gradle/
+.gradle-user-home/
+build/
+.idea/
+*.iml
+*.db
+*.sqlite
+*.log
+.env
+.cache/
+tmp/
+.DS_Store
+Thumbs.db

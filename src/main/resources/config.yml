@@ -1,0 +1,45 @@
+# EcoQuest Configuration
+language: vi
+
+cycle:
+  timezone: "Asia/Ho_Chi_Minh"
+  daily-reset-hour: 0
+  weekly-reset-day: MONDAY
+  daily-count: 3
+  weekly-count: 2
+  daily-rerolls: 1
+  weekly-rerolls: 1
+
+streak:
+  enabled: true
+  required-daily-completions: 1
+  bonus-per-day: 0.05
+  max-streak-bonus: 0.50
+
+rewards:
+  max-total-multiplier: 3.00
+  round-money-decimals: 2
+  full-inventory-policy: DROP # DROP | REQUIRE_SPACE
+  difficulty-multipliers:
+    EASY: 1.00
+    MEDIUM: 1.35
+    HARD: 1.85
+  diminishing-returns:
+    enabled: true
+    step-per-claim: 0.05
+    min-factor: 0.70
+  permission-boosters:
+    vip: 1.15
+    mvp: 1.35
+
+anti-exploit:
+  ignore-placed-blocks: true
+  placed-block-cache-limit: 16384
+  ignore-spawner-mobs: true
+  require-mature-crops: true
+
+playtime:
+  check-interval-seconds: 60
+
+gui:
+  title: "<dark_green><bold>EcoQuest</bold> <gray>· Nhiệm Vụ Survival</gray></dark_green>"

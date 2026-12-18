@@ -1,0 +1,45 @@
+# EcoQuest — Chiến lược & Bằng chứng Kiểm thử (TESTING)
+
+## 1. Chiến lược & Lệnh Xác minh Chuẩn
+- **Biên dịch & JUnit 5 (Unit + SQLite Integration):**
+  ```powershell
+  $env:GRADLE_USER_HOME = "D:\DataApp\DevCache\Gradle"
+  .\gradlew.bat clean test jar paperTestJar
+  ```
+- **Self-test Cổng Xác minh Bước 9.1 (5 fixture):**
+  ```powershell
+  node scripts/verify-selftest.mjs
+  ```
+- **Cổng Xác minh Tổng hợp + Paper 1.21.11 E2E Smoke:**
+  ```powershell
+  node scripts/verify.mjs --with-paper
+  ```
+
+## 2. Bảng Truy vết & Bằng chứng Kiểm thử (`KT-01` .. `KT-24`)
+
+| Mã thử | Yêu cầu / Việc | Loại | Cách thử | Mong đợi | Thực tế | Trạng thái | Bằng chứng |
+|---|---|---|---|---|---|---|---|
+| KT-01 | PC-03, PC-06 / T01-01 | Tự động | `verify.mjs` kiểm tra cấu trúc tệp chuẩn và ánh xạ trong `docs/STRUCTURE.md` | Đầy đủ tài liệu, cây thư mục khớp | Đạt truy vết và liên kết nội bộ | Đạt | `node scripts/verify.mjs` (PASS) |
+| KT-02 | YC-11 / T01-02 | Tự động | `ConfigLoaderTest`: đọc `config.yml`, `quests.yml` mặc định và phát hiện YAML/giá trị lỗi | Config chuẩn nạp 14 quest; config lỗi báo key sai rõ ràng | 2/2 test PASS | Đạt | `.\gradlew.bat test` (`ConfigLoaderTest`) |
+| KT-03 | PC-04 / T01-02 | Tự động | `MessageServiceTest`: nạp `messages_vi.yml`, `messages_en.yml`, thay thế placeholder MiniMessage | Thông điệp tiếng Việt/Anh hiển thị đúng không ném ngoại lệ | 1/1 test PASS | Đạt | `.\gradlew.bat test` (`MessageServiceTest`) |
+| KT-04 | YC-10, PC-05 / T01-03 | Tự động | `SqliteQuestRepositoryTest`: tạo WAL DB, chạy `SchemaMigrator` 2 lần liên tiếp | Migration idempotent, CRUD profile/quest/ledger hoạt động đúng | 1/1 test PASS | Đạt | `.\gradlew.bat test` (`SqliteQuestRepositoryTest`) |
+| KT-05 | YC-10, PC-05 / T01-03 | Tự động | `SqliteQuestRepositoryTest`: backup DB -> ghi đè/xóa bảng -> restore từ file backup | Dữ liệu sau restore khớp 100% trước khi hỏng | 1/1 test PASS | Đạt | `.\gradlew.bat test` (`SqliteQuestRepositoryTest`) |
+| KT-06 | PC-05 / T01-04 | Tự động | `node scripts/verify-selftest.mjs` trên 5 fixture Bước 9.1 | Phát hiện đúng 4 trường hợp lỗi và pass fixture chuẩn (5/5) | 5/5 fixtures PASSED | Đạt | `node scripts/verify-selftest.mjs` (Exit 0) |
+| KT-07 | PC-03 / T01-04 | Tự động | Nạp `EcoQuest-0.1.0.jar` trên Paper `1.21.11-132` (`D:\DataApp\DevCache\EcoQuest\paper-1.21.11-test`) | Enable và disable sạch, không ERROR/Exception | enabled=true, disabled=true, errorCount=0 | Đạt | Paper `1.21.11-132` smoke load (task-134, Exit 0) |
+| KT-08 | PC-06 / T02-01 | Tự động | `PublicApiTest`: đăng ký `ObjectiveHandler`/`RewardProvider` qua `EcoQuestAPI` | API nhận diện handler/provider mới không sửa lõi | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-09 | YC-01, YC-02 / T02-02 | Tự động | `CycleClockTest`: kiểm tra ranh giới 23:59->00:00, Chủ nhật->Thứ Hai, cuối năm ISO theo `Asia/Ho_Chi_Minh` | Sinh khóa `daily:YYYY-MM-DD` và `weekly:YYYY-Www` chính xác | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-10 | YC-01, YC-02, YC-06 / T02-02 | Tự động | `QuestAssignmentServiceTest`: cấp không trùng ID, reroll khi còn lượt/hết lượt/đã xong | Không trùng ID; hết lượt hoặc hết quest ACTIVE thì từ chối không trừ lượt | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-11 | YC-07 / T02-02 | Tự động | `StreakServiceTest`: hoàn thành 1 ngày, hoàn thành nhiều quest cùng ngày, bỏ qua 1 ngày | Tăng +1 tối đa 1 lần/ngày; bỏ lỡ 1 ngày reset về 1 | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-12 | YC-03 / T02-03 | Tự động | `QuestProgressServiceTest`: ghi nhận tiến độ qua cả 7 `ObjectiveType`, chặn vượt target | Đạt đúng target chuyển `COMPLETED` một lần | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-13 | YC-04 / T02-03 | Tự động | `AntiExploitTest`: kiểm tra `PlacedBlockTracker`, tuổi cây `Ageable`, tag Spawner và shift-click | Chặn đúng trường hợp gian lận và giữ phần hợp lệ | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-14 | YC-05 / T03-01 | Tự động | `DynamicRewardCalculatorTest`: kiểm tra độ khó, streak, VIP boost, diminishing returns, cap trần | Hệ số tổng không vượt `max-total-multiplier`; giá trị tiền làm tròn đúng | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-15 | YC-08, PC-05 / T03-02 | Tự động | `RewardClaimServiceTest`: 8 luồng claim đồng thời + mô phỏng crash để kẹt `CLAIMING` | Chỉ trả thưởng đúng 1 lần; trạng thái `CLAIMING` chờ admin reconcile | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-16 | PC-02 / T03-02 | Tự động | `RewardClaimServiceTest`: kiểm tra tên người chơi chứa `;`, khoảng trắng hoặc quá 16 ký tự | Từ chối thực thi lệnh console khi dữ liệu không an toàn | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-17 | YC-13 / T03-03 | Tự động | `HookBridgeTest`: chạy `NoOpEconomyBridge` và định dạng 7 placeholder `ecoquest_*` | Không crash khi thiếu Vault; 7 placeholder trả chuỗi chuẩn | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-18 | YC-09, PC-02, PC-04 / T04-01 | Tự động + Paper | `QuestMenuTest` + probe mở GUI trên Paper 1.21.11 kiểm tra 45 slot & chống theft | Layout đúng phác thảo, click/drag/shift-click đều bị hủy | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-19 | YC-12, PC-02 / T04-02 | Tự động | `CommandValidationTest`: kiểm tra quyền và phân tích tham số `/quest`, `/eqadmin` | Thiếu quyền bị chặn; tham số sai báo hướng dẫn rõ | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-20 | YC-01..YC-04 / T05-01 | Paper E2E | `paper-smoke.mjs` + `EcoQuest-PaperProbe`: chạy thật các sự kiện break/place/kill/fish/craft/harvest/playtime & anti-exploit | Tiến độ trong game & SQLite khớp kỳ vọng; block tự đặt/cây non/spawner bị bỏ qua | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-21 | YC-05..YC-09, YC-13 / T05-01 | Paper E2E + Visual QA | `paper-smoke.mjs`: mở GUI `/quest`, nhận thưởng, test double-claim, reroll, kiểm tra lore/nút/tiếng Việt | GUI 45 slot hiển thị đúng tiếng Việt, nhận thưởng 1 lần, reroll trừ lượt đúng | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-22 | YC-08, YC-10..YC-12 / T05-01 | Paper E2E | `paper-smoke.mjs`: chèn dòng `CLAIMING` mô phỏng crash, restart Paper, chạy `/eqadmin reconcile`, `/eqadmin reload` (đúng/lỗi), `/eqadmin backup` & restore | Reconcile xử lý sạch; reload config lỗi giữ nguyên config cũ; backup/restore bền vững qua restart | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-23 | PC-01, PC-03 / T05-01 | Paper E2E | Rà soát toàn bộ log `latest.log` của server Paper 1.21.11 sau khi tắt | Không có `ERROR`, `Unhandled exception`, hay cảnh báo leak thread/DB | Chưa chạy | Chưa kiểm tra | Chưa có |
+| KT-24 | Toàn bộ YC/PC / T05-02 | Tự động | `node scripts/verify.mjs --with-paper` trên bản làm việc cuối cùng | Exit code `0`, toàn bộ cổng tự động Đạt, có SHA-256 của `EcoQuest-0.1.0.jar` | Chưa chạy | Chưa kiểm tra | Chưa có |

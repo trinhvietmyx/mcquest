@@ -1,0 +1,12 @@
+# EcoQuest — Nhật ký Quyết định & Thay đổi (DECISIONS)
+
+| Mã | Ngày | Quyết định | Lý do & Đánh đổi | Giả định / Ràng buộc |
+|---|---|---|---|---|
+| DEC-01 | 2026-12-19 | Dự án độc lập tại `ecoquest/`, không sửa `relic/` hay `VIBE-CODING-Pro.md` | Tách biệt hoàn toàn sản phẩm mới, giữ nguyên mã nguồn có sẵn trong workspace | Ánh xạ `VIBE-CODING.md -> ../VIBE-CODING-Pro.md` trong `docs/STRUCTURE.md` |
+| DEC-02 | 2026-12-19 | Dùng Paper API `1.21.11-R0.1-SNAPSHOT` (`api-version: '1.21'`), Java 21, Gradle 9.5.0 | Khớp server thử nghiệm Paper `1.21.11-132` cục bộ và chuẩn Paper hiện đại (Adventure MiniMessage tích hợp sẵn) | Chưa hỗ trợ máy chủ < 1.21 hoặc Folia ở bản MVP |
+| DEC-03 | 2026-12-19 | Lưu trữ mặc định SQLite WAL + `QuestRepository` interface | Cài đặt không cần cấu hình DB ngoài cho chủ server nhỏ/vừa, vẫn giữ interface để v1.1 cắm MySQL/MariaDB | Dữ liệu đơn server; mạng multi-server để ở v1.1 |
+| DEC-04 | 2026-12-19 | Nhận thưởng nguyên tử 2 pha `COMPLETED -> CLAIMING -> CLAIMED` + `reward_ledger` | Chống triệt để double-click và không tự chạy lại lệnh console mù quáng nếu server crash giữa chừng | Khi bị kẹt `CLAIMING` sau crash, admin đối soát qua `/eqadmin reconcile` |
+| DEC-05 | 2026-12-19 | Soft-depend Vault & PlaceholderAPI với cầu nối an toàn (`EconomyBridge`, `PlaceholderApiHook`) | Plugin phải chạy được ngay trên server thử trắng chỉ có EcoQuest, đồng thời tự kích hoạt thưởng tiền & placeholder khi server có cài Vault/PAPI | Thưởng tiền bỏ qua êm nếu server không có Economy provider |
+| DEC-06 | 2026-12-19 | Chống gian lận in-memory + PDC: `PlacedBlockTracker` (chunk-based LRU), `Ageable` crop check, Spawner PDC tag, exact shift-click craft | Cân bằng giữa độ chính xác cao và chi phí RAM/CPU thấp trên main tick Survival | Khối đặt từ trước khi khởi động lại server không lưu bền vững vĩnh viễn để tránh phình DB |
+| DEC-07 | 2026-12-19 | Toàn bộ cache Gradle & server thử đặt dưới `D:\DataApp\DevCache\` | Tuân thủ quy tắc bảo vệ ổ C của người dùng | `GRADLE_USER_HOME=D:\DataApp\DevCache\Gradle`, server thử tại `D:\DataApp\DevCache\EcoQuest\paper-1.21.11-test` |
+| DEC-08 | 2026-12-19 | Xây dựng `EcoQuest-PaperProbe` (`src/paperTest`) + `scripts/paper-smoke.mjs` + `scripts/verify.mjs` | Cho phép kiểm thử E2E thực sự trong tiến trình Paper 1.21.11 thật thay vì chỉ dựa vào mock | Chạy trên loopback `127.0.0.1` với `online-mode=false` chỉ dùng cho test cục bộ |

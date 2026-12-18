@@ -1,0 +1,242 @@
+quests:
+  daily_woodcutter:
+    name: "Thợ Chặt Gỗ Chăm Chỉ"
+    description: "Chặt 32 thân gỗ sồi để tích trữ nguyên liệu xây nhà."
+    cycle: DAILY
+    difficulty: EASY
+    weight: 10
+    objective:
+      type: BREAK_BLOCK
+      target: "OAK_LOG"
+      amount: 32
+    reward:
+      money-min: 150.0
+      money-max: 250.0
+      items:
+        - "COOKED_BEEF:8"
+      commands: []
+
+  daily_miner_iron:
+    name: "Thợ Mỏ Sắt Thép"
+    description: "Khai thác 16 quặng sắt hoặc quặng sắt đá phiến sâu."
+    cycle: DAILY
+    difficulty: MEDIUM
+    weight: 9
+    objective:
+      type: BREAK_BLOCK
+      target: "IRON_ORE"
+      amount: 16
+    reward:
+      money-min: 300.0
+      money-max: 450.0
+      items:
+        - "TORCH:32"
+        - "RAW_IRON:4"
+      commands: []
+
+  daily_builder_cobble:
+    name: "Kiến Trúc Sư Khởi Nghiệp"
+    description: "Đặt 64 khối đá cuội để mở rộng căn cứ."
+    cycle: DAILY
+    difficulty: EASY
+    weight: 10
+    objective:
+      type: PLACE_BLOCK
+      target: "COBBLESTONE"
+      amount: 64
+    reward:
+      money-min: 120.0
+      money-max: 200.0
+      items:
+        - "BREAD:10"
+      commands: []
+
+  daily_zombie_hunter:
+    name: "Diệt Trừ Xác Sống"
+    description: "Tiêu diệt 15 Thây Ma ngoài tự nhiên trong đêm."
+    cycle: DAILY
+    difficulty: EASY
+    weight: 10
+    objective:
+      type: KILL_MOB
+      target: "ZOMBIE"
+      amount: 15
+    reward:
+      money-min: 220.0
+      money-max: 320.0
+      items:
+        - "IRON_INGOT:3"
+      commands: []
+
+  daily_skeleton_hunter:
+    name: "Xạ Thủ Gãy Cung"
+    description: "Hạ gục 12 Bộ Xương để giữ an toàn quanh làng."
+    cycle: DAILY
+    difficulty: MEDIUM
+    weight: 8
+    objective:
+      type: KILL_MOB
+      target: "SKELETON"
+      amount: 12
+    reward:
+      money-min: 280.0
+      money-max: 420.0
+      items:
+        - "ARROW:24"
+      commands: []
+
+  daily_fisher:
+    name: "Cần Thủ Yên Bình"
+    description: "Câu thành công 8 lượt cá hoặc kho báu dưới nước."
+    cycle: DAILY
+    difficulty: EASY
+    weight: 9
+    objective:
+      type: FISH_ITEM
+      target: "ANY"
+      amount: 8
+    reward:
+      money-min: 180.0
+      money-max: 280.0
+      items:
+        - "COOKED_SALMON:6"
+      commands: []
+
+  daily_baker:
+    name: "Thợ Làm Bánh Làng Quê"
+    description: "Chế tạo 16 ổ bánh mì thơm ngon."
+    cycle: DAILY
+    difficulty: EASY
+    weight: 9
+    objective:
+      type: CRAFT_ITEM
+      target: "BREAD"
+      amount: 16
+    reward:
+      money-min: 140.0
+      money-max: 220.0
+      items:
+        - "APPLE:6"
+      commands: []
+
+  daily_farmer_wheat:
+    name: "Mùa Vàng Bội Thu"
+    description: "Thu hoạch 24 cây lúa mì đã chín vàng."
+    cycle: DAILY
+    difficulty: MEDIUM
+    weight: 9
+    objective:
+      type: HARVEST_CROP
+      target: "WHEAT"
+      amount: 24
+    reward:
+      money-min: 240.0
+      money-max: 360.0
+      items:
+        - "BONE_MEAL:16"
+      commands: []
+
+  daily_citizen:
+    name: "Cư Dân Gắn Bó"
+    description: "Trực tuyến sinh tồn trên server đủ 20 phút."
+    cycle: DAILY
+    difficulty: EASY
+    weight: 8
+    objective:
+      type: PLAYTIME_MINUTES
+      target: "ONLINE"
+      amount: 20
+    reward:
+      money-min: 150.0
+      money-max: 230.0
+      items:
+        - "EXPERIENCE_BOTTLE:4"
+      commands: []
+
+  weekly_diamond_rush:
+    name: "Săn Kho Báu Kim Cương"
+    description: "Khai thác 12 quặng kim cương dưới lòng đất."
+    cycle: WEEKLY
+    difficulty: HARD
+    weight: 10
+    objective:
+      type: BREAK_BLOCK
+      target: "DIAMOND_ORE"
+      amount: 12
+    reward:
+      money-min: 1500.0
+      money-max: 2200.0
+      items:
+        - "DIAMOND:2"
+        - "GOLDEN_APPLE:2"
+      commands: []
+
+  weekly_creeper_slayer:
+    name: "Thợ Săn Thuốc Nổ"
+    description: "Tiêu diệt 30 Creeper trong các chuyến phiêu lưu."
+    cycle: WEEKLY
+    difficulty: HARD
+    weight: 9
+    objective:
+      type: KILL_MOB
+      target: "CREEPER"
+      amount: 30
+    reward:
+      money-min: 1400.0
+      money-max: 2000.0
+      items:
+        - "GUNPOWDER:16"
+        - "EMERALD:4"
+      commands: []
+
+  weekly_master_crafter:
+    name: "Xưởng Đuốc Thắp Sáng"
+    description: "Chế tạo 128 ngọn đuốc cho các hầm mỏ."
+    cycle: WEEKLY
+    difficulty: MEDIUM
+    weight: 8
+    objective:
+      type: CRAFT_ITEM
+      target: "TORCH"
+      amount: 128
+    reward:
+      money-min: 800.0
+      money-max: 1200.0
+      items:
+        - "COAL:24"
+      commands: []
+
+  weekly_master_angler:
+    name: "Vua Câu Cá Đại Dương"
+    description: "Câu thành công 40 lượt trong tuần."
+    cycle: WEEKLY
+    difficulty: MEDIUM
+    weight: 8
+    objective:
+      type: FISH_ITEM
+      target: "ANY"
+      amount: 40
+    reward:
+      money-min: 950.0
+      money-max: 1400.0
+      items:
+        - "EXPERIENCE_BOTTLE:12"
+      commands: []
+
+  weekly_veteran_playtime:
+    name: "Chiến Binh Bền Bỉ"
+    description: "Sinh tồn trên server tổng cộng 120 phút trong tuần."
+    cycle: WEEKLY
+    difficulty: MEDIUM
+    weight: 9
+    objective:
+      type: PLAYTIME_MINUTES
+      target: "ONLINE"
+      amount: 120
+    reward:
+      money-min: 1000.0
+      money-max: 1500.0
+      items:
+        - "IRON_INGOT:16"
+        - "GOLDEN_CARROT:8"
+      commands: []
