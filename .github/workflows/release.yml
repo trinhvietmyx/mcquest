@@ -1,0 +1,162 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag phiên bản cần phát hành (ví dụ: v0.2.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, test, and publish release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Validate version and build JAR
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+
+          VERSION="${TAG#v}"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag không hợp lệ: '$TAG' (cần dạng vX.Y.Z hoặc vX.Y.Z-prerelease)"
+            exit 1
+          fi
+
+          BUILD_VERSION="$(sed -nE 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' build.gradle.kts | head -n 1)"
+          if [[ -z "$BUILD_VERSION" ]]; then
+            echo "::error::Không đọc được version từ build.gradle.kts"
+            exit 1
+          fi
+
+          if [[ "$BUILD_VERSION" != "$VERSION" ]]; then
+            echo "::error::Tag '$TAG' (phiên bản '$VERSION') không khớp version '$BUILD_VERSION' trong build.gradle.kts"
+            exit 1
+          fi
+
+          chmod +x gradlew
+          ./gradlew clean test jar --no-daemon
+
+          JAR_PATH="build/libs/MCQuest-${VERSION}.jar"
+          if [[ ! -f "$JAR_PATH" ]]; then
+            echo "::error::Không tìm thấy tệp JAR: $JAR_PATH"
+            exit 1
+          fi
+
+          JAR_SIZE="$(wc -c < "$JAR_PATH" | tr -d ' ')"
+          JAR_SHA256="$(sha256sum "$JAR_PATH" | awk '{print $1}')"
+
+          {
+            echo "TAG=$TAG"
+            echo "VERSION=$VERSION"
+            echo "JAR_PATH=$JAR_PATH"
+            echo "JAR_SIZE=$JAR_SIZE"
+            echo "JAR_SHA256=$JAR_SHA256"
+          } >> "$GITHUB_ENV"
+
+      - name: Generate release notes
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs');
+
+          const version = process.env.VERSION;
+          const tag = process.env.TAG;
+          const jarSize = process.env.JAR_SIZE;
+          const jarSha256 = process.env.JAR_SHA256;
+          const jarName = `MCQuest-${version}.jar`;
+
+          let changelogSection = '';
+          if (fs.existsSync('CHANGELOG.md')) {
+            const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
+            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const lines = changelog.split(/\r?\n/);
+            const headerRe = new RegExp(`^##\\s+\\[${escaped}\\]`);
+            const startIdx = lines.findIndex((line) => headerRe.test(line));
+            if (startIdx >= 0) {
+              let endIdx = lines.length;
+              for (let i = startIdx + 1; i < lines.length; i++) {
+                if (/^##\s+/.test(lines[i])) {
+                  endIdx = i;
+                  break;
+                }
+              }
+              changelogSection = lines.slice(startIdx + 1, endIdx).join('\n').trim();
+            }
+          }
+
+          if (!changelogSection) {
+            changelogSection = `Bản phát hành **MCQuest ${tag}** được biên dịch và kiểm thử tự động từ tag \`${tag}\`.`;
+          }
+
+          const notes = [
+            'MCQuest là plugin nhiệm vụ hằng ngày, hằng tuần và phần thưởng động dành cho server Minecraft Survival chạy **Paper `1.21.x`** và **Java 21 LTS** (*tùy chọn:* `Vault`, `PlaceholderAPI`).',
+            '',
+            `## Ghi chú phát hành ${tag}`,
+            '',
+            changelogSection,
+            '',
+            '### Cài đặt nhanh',
+            `1. Tải \`${jarName}\` ở phần **Assets** bên dưới.`,
+            '2. Chép tệp vào thư mục `plugins/` của server **Paper `1.21.x`** (Java 21 LTS).',
+            '3. Khởi động server để tự sinh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `mcquest.db`.',
+            '4. Điều chỉnh cấu hình theo kinh tế server và chạy `/mcqadmin reload`.',
+            '',
+            '### Checksum tệp phát hành',
+            `- **Tệp:** \`${jarName}\``,
+            `- **Dung lượng:** \`${jarSize}\` bytes`,
+            `- **SHA-256:** \`${jarSha256}\``
+          ].join('\n');
+
+          fs.writeFileSync('release-notes.md', notes + '\n', 'utf8');
+          EOF
+
+      - name: Publish or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          EXTRA_FLAGS=()
+          if [[ "$TAG" == *-* ]]; then
+            EXTRA_FLAGS+=(--prerelease)
+          else
+            EXTRA_FLAGS+=(--latest)
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" \
+              --title "MCQuest $TAG" \
+              --notes-file release-notes.md \
+              "${EXTRA_FLAGS[@]}"
+            gh release upload "$TAG" "$JAR_PATH" --clobber
+          else
+            gh release create "$TAG" "$JAR_PATH" \
+              --title "MCQuest $TAG" \
+              --notes-file release-notes.md \
+              "${EXTRA_FLAGS[@]}"
+          fi
