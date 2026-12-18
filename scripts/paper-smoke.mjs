@@ -167,6 +167,8 @@ async function run() {
   rmSync(join(pluginsDir, 'EcoQuest-PaperProbe-0.2.0.jar'), { force: true });
   rmSync(join(pluginsDir, 'MCQuest-0.1.0.jar'), { force: true });
   rmSync(join(pluginsDir, 'MCQuest-PaperProbe-0.1.0.jar'), { force: true });
+  rmSync(join(pluginsDir, 'MCQuest-0.2.0.jar'), { force: true });
+  rmSync(join(pluginsDir, 'MCQuest-PaperProbe-0.2.0.jar'), { force: true });
   rmSync(join(pluginsDir, `MCQuest-${projectVersion}.jar`), { force: true });
   rmSync(join(pluginsDir, `MCQuest-PaperProbe-${projectVersion}.jar`), { force: true });
   mkdirSync(pluginsDir, { recursive: true });

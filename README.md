@@ -30,10 +30,10 @@
 
 ## Tải xuống & Cài đặt
 
-Tải gói `MCQuest-0.2.0.jar` tại mục **[Releases](https://github.com/trinhvietmyx/mcquest/releases)** (hoặc tự biên dịch ở phần bên dưới).
+Tải gói `MCQuest-0.3.0.jar` tại mục **[Releases](https://github.com/trinhvietmyx/mcquest/releases)** (hoặc tự biên dịch ở phần bên dưới).
 
 1. Yêu cầu **Paper `1.21.x`** và **Java 21 LTS** (*tùy chọn:* `Vault`, `PlaceholderAPI`).
-2. Chép `MCQuest-0.2.0.jar` vào thư mục `plugins/` và khởi động server để tự sinh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `mcquest.db`.
+2. Chép `MCQuest-0.3.0.jar` vào thư mục `plugins/` và khởi động server để tự sinh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `mcquest.db`.
 3. Chỉnh sửa cấu hình theo kinh tế server và chạy `/mcqadmin reload`.
 
 ## Tài liệu
@@ -44,7 +44,7 @@ Toàn bộ hướng dẫn chi tiết được tổ chức gọn trong thư mục
 * **[Đặc tả & Giao diện](docs/REQUIREMENTS.md)** — toàn bộ yêu cầu `YC-01..YC-14`, `PC-01..PC-06` và bố cục 4 màn hình Chest GUI.
 * **[Kiến trúc & API](docs/ARCHITECTURE.md)** — phân lớp, threading model, lược đồ SQLite v1 và ranh giới `com.mcquest.api`.
 * **[Kiểm thử](docs/TESTING.md)** — chiến lược và bằng chứng kiểm thử (`KT-01..KT-27`) trên Paper `1.21.11-132`.
-* **[Changelog](CHANGELOG.md)** — lịch sử thay đổi theo chuẩn SemVer (`0.1.0` → `0.2.0`).
+* **[Changelog](CHANGELOG.md)** — lịch sử thay đổi theo chuẩn SemVer (`0.1.0` → `0.3.0`).
 
 ## Biên dịch từ mã nguồn
 
