@@ -108,16 +108,16 @@ Mục tiêu: Cung cấp trải nghiệm người chơi qua Chest GUI 45 slot và
   - Yêu cầu liên quan — YC-06, YC-09, PC-02, PC-04
   - Phụ thuộc — T03-02
   - Ước tính — 2–3 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Cần xác minh
   - Phạm vi — Dựng giao diện khớp phác thảo Bước 3, nhận thưởng, nhận tất cả, reroll, chặn tuyệt đối mọi thao tác trộm/kéo vật phẩm
   - Nghiệm thu — Đúng 45 slot tiếng Việt, mọi loại click/drag trong GUI bị hủy và hoạt động đúng trạng thái
   - Kiểm tra — KT-18
 
-- [ ] T04-02 · Bộ lệnh `/quest` và `/eqadmin` kèm TabCompleter & Phân quyền
+- [x] T04-02 · Bộ lệnh `/quest` và `/eqadmin` kèm TabCompleter & Phân quyền
   - Yêu cầu liên quan — YC-06, YC-10, YC-11, YC-12, PC-02
   - Phụ thuộc — T04-01
   - Ước tính — 2–3 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — `/quest [claim|info|streak|reroll]`, `/eqadmin <reload|reset|progress|debug|backup|reconcile>`
   - Nghiệm thu — Thiếu quyền bị từ chối; đủ quyền thực thi đúng từng subcommand và TabCompleter
   - Kiểm tra — KT-19
