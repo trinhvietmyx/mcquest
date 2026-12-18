@@ -4,8 +4,7 @@
 
 <br />
 
-
-**Hệ thống nhiệm vụ hằng ngày, hằng tuần & phần thưởng động tối ưu cho server Minecraft Survival Việt Nam**
+**Plugin nhiệm vụ hằng ngày, hằng tuần và phần thưởng động cho server Minecraft Survival (Paper 1.21+)**
 
 <p>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/MCQuest_v0.2.0-10b981?style=flat-square&logo=modrinth&logoColor=white" height="28" alt="MCQuest v0.2.0" /></a>
@@ -15,20 +14,20 @@
   <a href="docs/TESTING.md"><img src="https://img.shields.io/badge/Paper_E2E_Verified-059669?style=flat-square&logo=testinglibrary&logoColor=white" height="28" alt="Paper E2E Verified" /></a>
 </p>
 
-[Tính năng](#-tính-năng-nổi-bật) ·
-[Công nghệ](#-công-nghệ-sử-dụng) ·
-[Giao diện 54-Slot](#-giao-diện-in-game-54-slot--hud) ·
-[Phần thưởng Động](#-phần-thưởng-động--chống-lạm-phát) ·
-[Cài đặt](#-cài-đặt-nhanh) ·
-[Lệnh & Quyền](#-lệnh--phân-quyền) ·
-[API](#-developer-api-commcquestapi) ·
-[Kiến trúc](#-kiến-trúc-hệ-thống)
+[Công nghệ](#công-nghệ-sử-dụng) ·
+[Tính năng](#tổng-quan-tính-năng) ·
+[Giao diện](#giao-diện-trong-game--hud) ·
+[Phần thưởng động](#cơ-chế-phần-thưởng-động) ·
+[Cài đặt](#cài-đặt) ·
+[Lệnh & Quyền](#lệnh-và-phân-quyền) ·
+[API](#developer-api) ·
+[Kiến trúc](#kiến-trúc)
 
 </div>
 
 ---
 
-## 🛠 Công nghệ sử dụng
+## Công nghệ sử dụng
 
 <p>
   <img src="https://img.shields.io/badge/Java_21-b45309?style=flat-square&logo=openjdk&logoColor=white" height="28" alt="Java 21" />
@@ -48,77 +47,88 @@
 
 ---
 
-## ✨ Tính năng nổi bật
+## Tổng quan tính năng
 
-| Hạng mục | Mô tả |
+| Nhóm | Chi tiết kỹ thuật |
 |---|---|
-| 🗓 **Chu kỳ Daily / Weekly chuẩn VN** | Tự động làm mới theo múi giờ cấu hình (`Asia/Ho_Chi_Minh`), hỗ trợ giờ/thứ reset tùy chỉnh; cấp nhiệm vụ ngẫu nhiên có trọng số **không trùng ID** trong cùng chu kỳ. |
-| 🎯 **7 loại mục tiêu Survival** | `BREAK_BLOCK`, `PLACE_BLOCK`, `KILL_MOB`, `FISH_ITEM`, `CRAFT_ITEM`, `HARVEST_CROP`, `PLAYTIME_MINUTES` (sẵn sàng **14 nhiệm vụ mẫu tiếng Việt** trong `quests.yml`). |
-| 🛡 **Chống gian lận (Anti-Exploit)** | Chặn đặt-rồi-đào (`PlacedBlockTracker` giới hạn LRU), chỉ tính cây trồng chín (`Ageable`), bỏ qua quái Mob Spawner (PDC), và tính chính xác số lượng khi **shift-click craft**. |
-| 💎 **Phần thưởng động & Chống lạm phát** | Tự động nhân theo độ khó, chuỗi ngày (**Streak**), booster quyền (`mcquest.boost.<tier>`), hệ số giảm dần (*diminishing returns*) và giới hạn trần `max-total-multiplier`. |
-| 🔒 **Nhận thưởng nguyên tử 2 pha** | Giao dịch `COMPLETED → CLAIMING → CLAIMED` kèm khóa in-flight, sổ cái `reward_ledger`, chống double-click và đối soát an toàn sau sự cố (`/mcqadmin reconcile`). |
-| 🎨 **Premium Chest GUI 54 slot & HUD** | 4 màn hình tương tác tiếng Việt, đầu người chơi thật (`PLAYER_HEAD`), icon theo mục tiêu, hiệu ứng Glint, Gradient MiniMessage, **BossBar** tự ẩn, **Title** hoàn thành & **Sound**. |
-| ⚡ **Hiệu năng & Lưu trữ bền vững** | SQLite chế độ **WAL** chạy trên worker thread riêng ngoài main tick, tự động migration v1, sao lưu nóng (`VACUUM INTO`) và khôi phục an toàn. |
-| 🧩 **Mở rộng thương mại (`com.mcquest.api`)** | Tích hợp mềm **Vault** & **PlaceholderAPI** (chạy sạch khi thiếu plugin ngoài); Public API/SPI cho `ObjectiveHandler`, `RewardProvider` và custom Bukkit events. |
+| **Chu kỳ Daily / Weekly** | Làm mới tự động theo múi giờ cấu hình (`Asia/Ho_Chi_Minh`), tùy chỉnh giờ reset ngày và thứ reset tuần; chọn nhiệm vụ có trọng số, không trùng ID trong cùng chu kỳ. |
+| **7 loại mục tiêu Survival** | `BREAK_BLOCK`, `PLACE_BLOCK`, `KILL_MOB`, `FISH_ITEM`, `CRAFT_ITEM`, `HARVEST_CROP`, `PLAYTIME_MINUTES`. Kèm sẵn 14 nhiệm vụ mẫu tiếng Việt trong `quests.yml`. |
+| **Chống gian lận (Anti-Exploit)** | Chặn đặt-rồi-đào (`PlacedBlockTracker` giới hạn LRU), kiểm tra cây chín (`Ageable`), lọc quái sinh từ Mob Spawner qua PDC, và tính chính xác số lượng khi shift-click chế tạo. |
+| **Phần thưởng động** | Tính theo độ khó, chuỗi ngày (Streak), booster quyền (`mcquest.boost.<tier>`), hệ số giảm dần theo số lần nhận và giới hạn trần `max-total-multiplier`. |
+| **Nhận thưởng nguyên tử** | Giao dịch 2 pha `COMPLETED -> CLAIMING -> CLAIMED` kèm khóa in-flight, sổ cái `reward_ledger`, chống bấm đúp và công cụ đối soát sau sự cố (`/mcqadmin reconcile`). |
+| **Chest GUI 54 slot & HUD** | 4 màn hình tương tác tiếng Việt, đầu người chơi thật (`PLAYER_HEAD`), icon theo loại mục tiêu, hiệu ứng phát sáng Glint, tiêu đề và thanh tiến độ Gradient MiniMessage, BossBar tự ẩn, Title và Sound. |
+| **Lưu trữ SQLite WAL** | Toàn bộ I/O chạy trên single-thread worker ngoài main tick; migration v1 lặp an toàn, sao lưu nhất quán bằng `VACUUM INTO` và khôi phục nhanh. |
+| **Tích hợp & mở rộng** | Soft-depend `Vault` và `PlaceholderAPI` (chạy sạch khi thiếu plugin ngoài); Public API/SPI tại `com.mcquest.api` cho `ObjectiveHandler`, `RewardProvider` và sự kiện Bukkit. |
 
 ---
 
-## 🖼 Giao diện In-Game 54-Slot & HUD
+## Giao diện trong game & HUD
 
-Tiêu đề mặc định: **`✦ MCQuest ┃ Nhiệm Vụ Survival`** (Gradient `#10b981 → #f59e0b`). Toàn bộ màn hình đều chặn tuyệt đối lấy, kéo, shift-click và bấm phím số để chống trộm vật phẩm.
+Mọi màn hình GUI đều chặn toàn bộ sự kiện lấy, kéo, shift-click, đổi tay phụ và bấm phím số để chống thất thoát vật phẩm.
 
 ```text
-OVERVIEW (54 slot — 6 hàng × 9 cột)
-┌────┬────┬────┬────────┬────────┬────────┬────┬────┬────┐
-│  # │  # │  # │ Streak │ Hồ Sơ  │ Hệ Số  │  # │  # │  # │  ← Đầu người chơi thật (PLAYER_HEAD)
-├────┼────┼────┼────────┼────────┼────────┼────┼────┼────┤
-│ ☀  │ D1 │ D2 │   D3   │   D4   │   D5   │ D6 │ D7 │  # │  ← Nhiệm vụ Hằng ngày (Glint khi xong)
-├────┼────┼────┼────────┼────────┼────────┼────┼────┼────┤
-│  # │  # │  # │    #   │    #   │    #   │  # │  # │  # │
-├────┼────┼────┼────────┼────────┼────────┼────┼────┼────┤
-│ ★  │ W1 │ W2 │   W3   │   W4   │   W5   │ W6 │ W7 │  # │  ← Nhiệm vụ Hằng tuần (Icon theo mục tiêu)
-├────┼────┼────┼────────┼────────┼────────┼────┼────┼────┤
-│  # │  # │  # │    #   │    #   │    #   │  # │  # │  # │
-├────┼────┼────┼────────┼────────┼────────┼────┼────┼────┤
-│ Lọc│  # │RerD│    #   │Nhận Tất│    #   │RerW│  # │Đóng│  ← Bộ lọc • Xác nhận Reroll • Claim All
-└────┴────┴────┴────────┴────────┴────────┴────┴────┴────┘
+OVERVIEW (54 slot - 6 hàng x 9 cột)
++----+----+----+--------+--------+--------+----+----+----+
+|  # |  # |  # | Streak | Hồ Sơ  | Hệ Số  |  # |  # |  # |  <- PLAYER_HEAD (slot 4)
++----+----+----+--------+--------+--------+----+----+----+
+|  D | D1 | D2 |   D3   |   D4   |   D5   | D6 | D7 |  # |  <- Nhiệm vụ Hằng ngày (10..16)
++----+----+----+--------+--------+--------+----+----+----+
+|  # |  # |  # |    #   |    #   |    #   |  # |  # |  # |
++----+----+----+--------+--------+--------+----+----+----+
+|  W | W1 | W2 |   W3   |   W4   |   W5   | W6 | W7 |  # |  <- Nhiệm vụ Hằng tuần (28..34)
++----+----+----+--------+--------+--------+----+----+----+
+|  # |  # |  # |    #   |    #   |    #   |  # |  # |  # |
++----+----+----+--------+--------+--------+----+----+----+
+| Lọc|  # |RerD|    #   |Nhận Tất|    #   |RerW|  # |Đóng|  <- Bộ lọc / Reroll / Claim All
++----+----+----+--------+--------+--------+----+----+----+
 ```
 
-| Màn hình | Kích thước | Chức năng chính |
+| Màn hình | Kích thước | Chức năng |
 |---|---|---|
-| `OVERVIEW` | `54 slot` | Tổng quan nhiệm vụ Ngày/Tuần, thanh tiến độ màu theo ngưỡng (`#60a5fa` → `#fbbf24` → `#10b981`), lọc trạng thái (`Tất cả` / `Đang làm` / `Chờ nhận`), nhận từng nhiệm vụ hoặc nhận tất cả. |
-| `STREAK_ROADMAP` | `54 slot` | Hiển thị trực quan 7 mốc chuỗi ngày liên tiếp và mức thưởng Streak đạt được. |
-| `MULTIPLIER_BREAKDOWN` | `54 slot` | 4 thẻ phân tích hệ số thực nhận: Độ khó, Streak, Booster quyền, Chống lạm phát/trần + `BEACON` tổng hợp. |
-| `CONFIRM_REROLL_*` | `27 slot` | Hộp thoại xác nhận trước khi đổi mới nhiệm vụ Ngày hoặc Tuần (bảo toàn nhiệm vụ đã hoàn thành). |
+| `OVERVIEW` | `54 slot` | Danh sách nhiệm vụ Ngày/Tuần, thanh tiến độ đổi màu theo ngưỡng (`#60a5fa` / `#fbbf24` / `#10b981`), lọc trạng thái (`Tất cả` / `Đang làm` / `Chờ nhận`), nhận từng nhiệm vụ hoặc nhận tất cả. |
+| `STREAK_ROADMAP` | `54 slot` | Theo dõi trực quan lộ trình 7 mốc chuỗi ngày liên tiếp và mức bonus đạt được. |
+| `MULTIPLIER_BREAKDOWN` | `54 slot` | Phân tích 4 thành phần hệ số thực nhận: Độ khó, Streak, Booster quyền, Chống lạm phát/trần cùng đèn `BEACON` tổng hợp. |
+| `CONFIRM_REROLL_*` | `27 slot` | Hộp thoại xác nhận trước khi đổi mới nhiệm vụ Ngày hoặc Tuần; giữ nguyên các nhiệm vụ đã hoàn thành. |
 
-**HUD & Âm thanh (`QuestFeedbackService`):**
-- **BossBar tiến độ tự ẩn** (tùy chỉnh thời lượng `1..30s`, đổi màu `BLUE` → `YELLOW` → `GREEN`).
-- **Title chúc mừng** khi hoàn thành nhiệm vụ + **Sound** phản hồi riêng cho click, chuyển tab, đóng menu, từ chối, reroll, tiến độ và nhận thưởng.
+**Phản hồi HUD & âm thanh (`QuestFeedbackService`):**
+- **BossBar tiến độ:** tự động cập nhật và ẩn sau `bossbar-duration-seconds` (`1..30s`), đổi màu `BLUE` (< 50%), `YELLOW` (< 100%), `GREEN` (100%).
+- **Title & Sound:** hiển thị Title khi hoàn thành nhiệm vụ và phát âm thanh tương tác cho click, chuyển tab, đóng menu, từ chối, reroll, tiến độ và nhận thưởng. Tự động dọn sạch khi người chơi thoát hoặc plugin tắt.
 
 ---
 
-## 💎 Phần thưởng Động & Chống Lạm Phát
-
-Mỗi phần thưởng tiền khi nhận được tính theo công thức:
+## Cơ chế phần thưởng động
 
 $$M_{\text{tổng}} = \min\Big(M_{\max},\; M_{\text{độ khó}} \times M_{\text{streak}} \times M_{\text{booster}} \times M_{\text{giảm dần}}\Big)$$
 
 - **Mặc định:** `EASY = 1.00`, `MEDIUM = 1.35`, `HARD = 1.85` · **Streak:** `+5%/ngày` (tối đa `+50%`) · **Booster:** `vip = 1.15`, `mvp = 1.35` · **Giảm dần:** `-5%/lần nhận` (sàn `0.70`) · **Trần tối đa:** `3.00x`.
-- **Ví dụ thực tế:** Nhiệm vụ `Thợ Mỏ Sắt Thép` (`MEDIUM`, thưởng nền `300–450 xu`), người chơi có **Streak 4 ngày** (`x1.20`) và quyền `mcquest.boost.vip` (`x1.15`), chưa nhận lần nào trong chu kỳ (`x1.00`):  
-  `M_tổng = 1.35 × 1.20 × 1.15 × 1.00 = 1.863x` → tiền thực nhận trong khoảng **`558.90 – 838.35 xu`** (cùng vật phẩm thưởng).
+- **Ví dụ:** Nhiệm vụ `Thợ Mỏ Sắt Thép` (`MEDIUM`, nền `300–450 xu`), người chơi có **Streak 4 ngày** (`x1.20`), quyền `mcquest.boost.vip` (`x1.15`) và chưa nhận lần nào trong chu kỳ (`x1.00`):  
+  `M_tổng = 1.35 * 1.20 * 1.15 * 1.00 = 1.863x` → tiền thực nhận trong khoảng `558.90 – 838.35 xu`.
+
+> [!TIP]
+> Có thể tắt hoàn toàn hệ số giảm dần (`rewards.diminishing-returns.enabled: false`) hoặc tăng/giảm trần `max-total-multiplier` trực tiếp trong `config.yml` rồi chạy `/mcqadmin reload`.
 
 ---
 
-## 🚀 Cài đặt nhanh
+## Cài đặt
 
-**Yêu cầu:** Paper `1.21.x` (đã kiểm chứng trên Paper `1.21.11-132`) · Java `21 LTS` · *Tùy chọn:* `Vault` (+ plugin Economy), `PlaceholderAPI`.
+**Yêu cầu hệ thống**
+- Paper `1.21.x` (đã kiểm chứng trên Paper `1.21.11-132`)
+- Java `21 LTS`
+- Tùy chọn: `Vault` (+ plugin Economy), `PlaceholderAPI`
 
-1. Sao chép **`MCQuest-0.2.0.jar`** (từ [Releases](https://github.com/trinhvietmyx/mcquest/releases) hoặc `build/libs/` sau khi build) vào thư mục `plugins/`.
-2. Khởi động server để tự sinh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `mcquest.db`.
-3. Chỉnh sửa cấu hình phù hợp kinh tế server rồi chạy **`/mcqadmin reload`** (nếu YAML sai, plugin giữ nguyên cấu hình đang chạy và báo rõ key lỗi).
+**Các bước cài đặt**
+1. Tải `MCQuest-0.2.0.jar` từ [Releases](https://github.com/trinhvietmyx/mcquest/releases) hoặc build từ mã nguồn (`build/libs/MCQuest-0.2.0.jar`), chép vào thư mục `plugins/`.
+2. Khởi động server để plugin tự tạo `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `mcquest.db`.
+3. Điều chỉnh cấu hình theo nền kinh tế server rồi chạy `/mcqadmin reload`.
+
+> [!NOTE]
+> Khi chạy `/mcqadmin reload` gặp lỗi cú pháp YAML hoặc giá trị không hợp lệ, MCQuest giữ nguyên cấu hình đang chạy và báo chính xác key bị lỗi thay vì làm gián đoạn server.
+
+> [!IMPORTANT]
+> Nếu server gặp sự cố mất điện hoặc sập tiến trình đúng lúc đang trao thưởng (`CLAIMING`), MCQuest sẽ **không tự chạy lại lệnh console** khi khởi động lại. Hãy kiểm tra bằng `/mcqadmin reconcile list` và xử lý bằng `mark-delivered` hoặc `retry`.
 
 <details>
-<summary><b>📄 Xem cấu hình mẫu <code>config.yml</code></b></summary>
+<summary>Cấu hình mẫu <code>config.yml</code></summary>
 
 ```yaml
 language: vi
@@ -171,7 +181,7 @@ gui:
 </details>
 
 <details>
-<summary><b>📜 Xem nhiệm vụ mẫu <code>quests.yml</code></b></summary>
+<summary>Nhiệm vụ mẫu <code>quests.yml</code></summary>
 
 ```yaml
 quests:
@@ -197,42 +207,42 @@ quests:
 
 ---
 
-## 🎮 Lệnh & Phân quyền
+## Lệnh và phân quyền
 
 | Lệnh | Alias | Quyền | Mô tả |
 |---|---|---|---|
 | `/quest` | `/mcq`, `/mcquest`, `/nhiemvu` | `mcquest.use` | Mở Chest GUI 54 slot |
-| `/quest claim [id]` | — | `mcquest.use` | Nhận 1 nhiệm vụ hoặc toàn bộ nhiệm vụ đã xong |
+| `/quest claim [id]` | — | `mcquest.use` | Nhận 1 nhiệm vụ hoặc toàn bộ nhiệm vụ đã hoàn thành |
 | `/quest info` / `streak` | — | `mcquest.use` | Xem tiến độ chu kỳ và chuỗi ngày hiện tại |
-| `/quest reroll <daily\|weekly>` | — | `mcquest.reroll` | Đổi mới nhiệm vụ đang làm trong giới hạn lượt |
+| `/quest reroll <daily\|weekly>` | — | `mcquest.reroll` | Đổi mới các nhiệm vụ đang làm trong giới hạn lượt |
 | `/mcqadmin reload` | `/eqadmin` | `mcquest.admin` | Nạp lại cấu hình nóng an toàn |
 | `/mcqadmin reset <player> <daily\|weekly\|all>` | `/eqadmin` | `mcquest.admin` | Đặt lại nhiệm vụ theo chu kỳ |
 | `/mcqadmin progress <player> <questId> <amount>` | `/eqadmin` | `mcquest.admin` | Cộng tiến độ trực tiếp |
-| `/mcqadmin debug <player>` | `/eqadmin` | `mcquest.admin` | Xem trạng thái hồ sơ & nhiệm vụ |
-| `/mcqadmin backup` | `/eqadmin` | `mcquest.admin` | Sao lưu SQLite an toàn (`backups/`) |
-| `/mcqadmin reconcile <list\|mark-delivered\|retry> [token]` | `/eqadmin` | `mcquest.admin` | Đối soát giao dịch bị kẹt `CLAIMING` |
+| `/mcqadmin debug <player>` | `/eqadmin` | `mcquest.admin` | Xem trạng thái hồ sơ và nhiệm vụ |
+| `/mcqadmin backup` | `/eqadmin` | `mcquest.admin` | Sao lưu SQLite vào `plugins/MCQuest/backups/` |
+| `/mcqadmin reconcile <list\|mark-delivered\|retry> [token]` | `/eqadmin` | `mcquest.admin` | Đối soát các giao dịch kẹt `CLAIMING` |
 
-> Các quyền booster thưởng động: `mcquest.boost.vip` (`x1.15`), `mcquest.boost.mvp` (`x1.35`) — tùy chỉnh tự do trong `config.yml`.
+Quyền booster thưởng mặc định: `mcquest.boost.vip` (`x1.15`), `mcquest.boost.mvp` (`x1.35`).
 
 ---
 
-## 📊 PlaceholderAPI
+## PlaceholderAPI
 
-Khi máy chủ cài **PlaceholderAPI**, MCQuest tự động đăng ký expansion `%mcquest_*%`:
+Khi máy chủ cài **PlaceholderAPI**, MCQuest tự động đăng ký expansion `mcquest`:
 
 | Placeholder | Ý nghĩa |
 |---|---|
 | `%mcquest_daily_done%` / `%mcquest_daily_total%` | Số nhiệm vụ Ngày đã hoàn thành / tổng số |
 | `%mcquest_weekly_done%` / `%mcquest_weekly_total%` | Số nhiệm vụ Tuần đã hoàn thành / tổng số |
-| `%mcquest_streak%` | Số ngày chuỗi liên tiếp hiện tại |
-| `%mcquest_multiplier%` | Hệ số thưởng động tổng hiện tại (vd: `1.35`) |
-| `%mcquest_unclaimed%` | Số nhiệm vụ đã hoàn thành nhưng chưa bấm nhận |
+| `%mcquest_streak%` | Chuỗi ngày liên tiếp hiện tại |
+| `%mcquest_multiplier%` | Hệ số thưởng động tổng hiện tại (ví dụ `1.35`) |
+| `%mcquest_unclaimed%` | Số nhiệm vụ đã hoàn thành nhưng chưa nhận thưởng |
 
 ---
 
-## 🧩 Developer API (`com.mcquest.api`)
+## Developer API
 
-Mở rộng MCQuest dễ dàng bằng mục tiêu tùy chỉnh, nguồn thưởng ngoài hoặc lắng nghe sự kiện (`QuestProgressEvent`, `QuestCompleteEvent`, `QuestRewardClaimEvent`):
+Gói `com.mcquest.api` cung cấp `McQuestAPI`, `McQuestProvider`, `ObjectiveHandler`, `RewardProvider` và 3 sự kiện Bukkit (`QuestProgressEvent`, `QuestCompleteEvent`, `QuestRewardClaimEvent`):
 
 ```java
 import com.mcquest.api.McQuestAPI;
@@ -261,14 +271,14 @@ public final class MyAddon implements Listener {
 
     @EventHandler
     public void onQuestComplete(QuestCompleteEvent event) {
-        // Xử lý thông báo/bảng xếp hạng/Battle Pass...
+        // Xử lý thông báo, bảng xếp hạng hoặc Battle Pass
     }
 }
 ```
 
 ---
 
-## 🏗 Kiến trúc Hệ thống
+## Kiến trúc
 
 ```mermaid
 flowchart LR
@@ -282,12 +292,12 @@ flowchart LR
 
 ---
 
-## 🛠 Build & Kiểm thử
+## Build và kiểm thử
 
 ```powershell
 $env:GRADLE_USER_HOME = "D:\DataApp\DevCache\Gradle"
 
-# Biên dịch sạch, chạy toàn bộ JUnit 5 & đóng gói MCQuest + MCQuest-PaperProbe
+# Build sạch, chạy toàn bộ JUnit 5 và đóng gói MCQuest + MCQuest-PaperProbe
 .\gradlew.bat clean test jar paperTestJar --no-daemon
 
 # Self-test cổng xác minh (5 fixture)
@@ -299,20 +309,22 @@ node scripts/verify.mjs --with-paper
 
 ---
 
-## 📚 Tài liệu Chi tiết
+## Tài liệu
 
 | Tài liệu | Nội dung |
 |---|---|
 | [CHANGELOG.md](CHANGELOG.md) | Lịch sử phiên bản theo SemVer (`0.1.0` → `0.2.0`) |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Cài đặt, phân quyền, sao lưu, khôi phục & đối soát `CLAIMING` |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Thiết kế phân lớp, threading model & lược đồ SQLite v1 |
-| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Đặc tả `YC-01..YC-14`, `PC-01..PC-06` & phác thảo GUI |
-| [docs/TESTING.md](docs/TESTING.md) | Chiến lược & bằng chứng kiểm thử (`KT-01..KT-27`) |
-| [docs/STRUCTURE.md](docs/STRUCTURE.md) | Bản đồ thư mục dự án |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Nhật ký quyết định & thay đổi (`DEC-*`, `CR-*`) |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Cài đặt, phân quyền, sao lưu, khôi phục và đối soát `CLAIMING` |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Thiết kế phân lớp, threading model và lược đồ SQLite v1 |
+| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Đặc tả `YC-01..YC-14`, `PC-01..PC-06` và bố cục GUI |
+| [docs/TESTING.md](docs/TESTING.md) | Chiến lược và bằng chứng kiểm thử (`KT-01..KT-27`) |
+| [docs/STRUCTURE.md](docs/STRUCTURE.md) | Bản đồ cấu trúc thư mục |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Nhật ký quyết định và thay đổi (`DEC-*`, `CR-*`) |
+
+---
 
 <div align="center">
 
-Được xây dựng với ❤️ cho cộng đồng **Minecraft Survival Việt Nam**
+<sub>MCQuest v0.2.0 · Paper 1.21.11 Verified · SHA-256 <code>2ec568dcae2694b1cac2a99a013b27c506727edeb0df7fb50c16782711f4eee6</code></sub>
 
 </div>
