@@ -191,20 +191,23 @@ public final class QuestMenuGui {
                 filterMode != QuestFilterMode.ALL
         ));
 
+        boolean canReroll = player.hasPermission("mcquest.reroll");
         PlayerCycleState dState = session.cycleState(QuestCycleType.DAILY);
         int dRem = Math.max(0, config.dailyRerolls() - dState.rerollsUsed());
         inv.setItem(QuestMenuLayout.REROLL_DAILY_SLOT, item(
-                dRem > 0 ? Material.ENDER_EYE : Material.ENDER_PEARL,
+                canReroll && dRem > 0 ? Material.ENDER_EYE : Material.ENDER_PEARL,
                 "<gradient:#facc15:#fb923c><bold>↻ Đổi Mới Ngày</bold></gradient>",
                 List.of(
                         DIVIDER,
                         "<gray>Chỉ đổi nhiệm vụ đang thực hiện.",
                         "<gray>Lượt còn lại: <#38bdf8>" + dRem + "/" + config.dailyRerolls() + "</#38bdf8>",
                         DIVIDER,
-                        dRem > 0 ? "<yellow>▸ Nhấn để mở xác nhận đổi mới</yellow>" : "<red>✗ Đã hết lượt đổi mới hôm nay</red>"
+                        !canReroll
+                                ? "<red>✗ Bạn không có quyền đổi mới</red>"
+                                : (dRem > 0 ? "<yellow>▸ Nhấn để mở xác nhận đổi mới</yellow>" : "<red>✗ Đã hết lượt đổi mới hôm nay</red>")
                 ),
                 msg,
-                dRem > 0
+                canReroll && dRem > 0
         ));
 
         int unclaimed = session.countUnclaimed();
@@ -228,17 +231,19 @@ public final class QuestMenuGui {
         PlayerCycleState wState = session.cycleState(QuestCycleType.WEEKLY);
         int wRem = Math.max(0, config.weeklyRerolls() - wState.rerollsUsed());
         inv.setItem(QuestMenuLayout.REROLL_WEEKLY_SLOT, item(
-                wRem > 0 ? Material.RECOVERY_COMPASS : Material.COMPASS,
+                canReroll && wRem > 0 ? Material.RECOVERY_COMPASS : Material.COMPASS,
                 "<gradient:#38bdf8:#6366f1><bold>↻ Đổi Mới Tuần</bold></gradient>",
                 List.of(
                         DIVIDER,
                         "<gray>Chỉ đổi nhiệm vụ tuần đang thực hiện.",
                         "<gray>Lượt còn lại: <#38bdf8>" + wRem + "/" + config.weeklyRerolls() + "</#38bdf8>",
                         DIVIDER,
-                        wRem > 0 ? "<aqua>▸ Nhấn để mở xác nhận đổi mới</aqua>" : "<red>✗ Đã hết lượt đổi mới tuần này</red>"
+                        !canReroll
+                                ? "<red>✗ Bạn không có quyền đổi mới</red>"
+                                : (wRem > 0 ? "<aqua>▸ Nhấn để mở xác nhận đổi mới</aqua>" : "<red>✗ Đã hết lượt đổi mới tuần này</red>")
                 ),
                 msg,
-                wRem > 0
+                canReroll && wRem > 0
         ));
 
         inv.setItem(QuestMenuLayout.CLOSE_SLOT, item(

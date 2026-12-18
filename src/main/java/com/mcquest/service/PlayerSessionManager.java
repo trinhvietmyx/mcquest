@@ -12,6 +12,7 @@ import com.mcquest.storage.QuestRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -25,7 +26,7 @@ public final class PlayerSessionManager {
     private final DatabaseManager databaseManager;
     private final QuestRepository repository;
     private final QuestAssignmentService assignmentService;
-    private final CycleClock cycleClock;
+    private volatile CycleClock cycleClock;
     private final Map<UUID, PlayerSession> sessions = new ConcurrentHashMap<>();
     private final Set<UUID> loadingPlayers = ConcurrentHashMap.newKeySet();
 
@@ -39,6 +40,33 @@ public final class PlayerSessionManager {
         this.repository = repository;
         this.assignmentService = assignmentService;
         this.cycleClock = cycleClock;
+    }
+
+    public void updateCycleClock(CycleClock cycleClock) {
+        this.cycleClock = Objects.requireNonNull(cycleClock, "cycleClock");
+    }
+
+    public boolean needsCycleRollover(PlayerSession session, Instant now) {
+        if (session == null || now == null) {
+            return false;
+        }
+        CycleClock clock = this.cycleClock;
+        return !clock.dailyCycleKey(now).equals(session.dailyCycleKey())
+                || !clock.weeklyCycleKey(now).equals(session.weeklyCycleKey());
+    }
+
+    public CompletableFuture<Boolean> refreshIfCycleChangedAsync(
+            UUID playerUuid,
+            String playerName,
+            McQuestConfig config,
+            QuestPoolConfig pool,
+            Instant now
+    ) {
+        PlayerSession session = sessions.get(playerUuid);
+        if (session == null || !needsCycleRollover(session, now) || isLoading(playerUuid)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        return loadAsync(playerUuid, playerName, config, pool, now).thenApply(ignored -> true);
     }
 
     public CompletableFuture<LoadedSessionInfo> loadAsync(

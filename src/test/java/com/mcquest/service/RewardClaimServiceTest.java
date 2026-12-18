@@ -20,11 +20,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -168,6 +170,152 @@ class RewardClaimServiceTest {
                     (d, q, r) -> retriedCount.incrementAndGet(), null, now);
             assertEquals(RewardClaimService.ClaimOutcomeStatus.SUCCESS, finalAttempt.status());
             assertEquals(1, retriedCount.get());
+        }
+    }
+
+    @Test
+    void claimAsyncUsesDbAndMainExecutorsAndPreventsDoubleClaim(@TempDir Path dir) throws Exception {
+        try (DatabaseManager db = new DatabaseManager(dir.resolve("claim-async.db"))) {
+            db.initialize();
+            SqliteQuestRepository repo = new SqliteQuestRepository(db);
+            RewardClaimService claimService = new RewardClaimService(repo);
+
+            UUID uuid = UUID.randomUUID();
+            Instant now = Instant.parse("2026-12-19T02:00:00Z");
+            List<PlayerQuest> inserted = repo.insertQuests(List.of(new PlayerQuest(
+                    0L, uuid, "daily:2026-12-19", QuestCycleType.DAILY, "daily_async",
+                    QuestDifficulty.EASY, ObjectiveType.BREAK_BLOCK, "STONE", 10, 10,
+                    QuestStatus.COMPLETED, null, now, now, null
+            )));
+            PlayerQuest quest = inserted.get(0);
+            PlayerSession session = new PlayerSession(
+                    uuid,
+                    PlayerProfile.initial(uuid, "AsyncTester", now),
+                    "daily:2026-12-19",
+                    "weekly:2026-W51",
+                    inserted,
+                    List.of(),
+                    PlayerCycleState.empty(uuid, "daily:2026-12-19"),
+                    PlayerCycleState.empty(uuid, "weekly:2026-W51")
+            );
+            QuestDefinition def = new QuestDefinition(
+                    "daily_async", "AsyncQuest", "Desc", QuestCycleType.DAILY, QuestDifficulty.EASY, 10,
+                    new ObjectiveSpec(ObjectiveType.BREAK_BLOCK, "", "STONE", 10),
+                    new RewardSpec(150, 150, List.of(), List.of())
+            );
+            ComputedReward reward = new ComputedReward(150.0, 1.0, List.of(), List.of());
+
+            ExecutorService dbExec = Executors.newSingleThreadExecutor(r -> new Thread(r, "test-db-thread"));
+            ExecutorService mainExec = Executors.newSingleThreadExecutor(r -> new Thread(r, "test-main-thread"));
+            try {
+                AtomicReference<String> deliveryThread = new AtomicReference<>();
+                AtomicInteger deliveries = new AtomicInteger(0);
+
+                CompletableFuture<RewardClaimService.ClaimResult> f1 = claimService.claimAsync(
+                        session, quest, def, "AsyncTester", reward,
+                        (d, q, r) -> {
+                            deliveryThread.set(Thread.currentThread().getName());
+                            deliveries.incrementAndGet();
+                        },
+                        r -> null,
+                        () -> true,
+                        dbExec,
+                        mainExec,
+                        now
+                );
+                CompletableFuture<RewardClaimService.ClaimResult> f2 = claimService.claimAsync(
+                        session, quest, def, "AsyncTester", reward,
+                        (d, q, r) -> deliveries.incrementAndGet(),
+                        r -> null,
+                        () -> true,
+                        dbExec,
+                        mainExec,
+                        now
+                );
+
+                RewardClaimService.ClaimResult r1 = f1.get();
+                RewardClaimService.ClaimResult r2 = f2.get();
+
+                assertEquals(RewardClaimService.ClaimOutcomeStatus.SUCCESS, r1.status());
+                assertEquals(RewardClaimService.ClaimOutcomeStatus.IN_FLIGHT, r2.status());
+                assertEquals("test-main-thread", deliveryThread.get());
+                assertEquals(1, deliveries.get());
+                assertEquals(QuestStatus.CLAIMED, repo.findQuests(uuid, "daily:2026-12-19").get(0).status());
+            } finally {
+                dbExec.shutdownNow();
+                mainExec.shutdownNow();
+            }
+        }
+    }
+
+    @Test
+    void claimAsyncRollsBackOnDisconnectBeforeDeliveryAndKeepsClaimingOnException(@TempDir Path dir) throws Exception {
+        try (DatabaseManager db = new DatabaseManager(dir.resolve("claim-async-abort.db"))) {
+            db.initialize();
+            SqliteQuestRepository repo = new SqliteQuestRepository(db);
+            RewardClaimService claimService = new RewardClaimService(repo);
+
+            UUID uuid = UUID.randomUUID();
+            Instant now = Instant.parse("2026-12-19T02:00:00Z");
+            List<PlayerQuest> inserted = repo.insertQuests(List.of(new PlayerQuest(
+                    0L, uuid, "daily:2026-12-19", QuestCycleType.DAILY, "daily_abort",
+                    QuestDifficulty.EASY, ObjectiveType.BREAK_BLOCK, "STONE", 10, 10,
+                    QuestStatus.COMPLETED, null, now, now, null
+            )));
+            PlayerQuest quest = inserted.get(0);
+            PlayerSession session = new PlayerSession(
+                    uuid,
+                    PlayerProfile.initial(uuid, "OfflineSoon", now),
+                    "daily:2026-12-19",
+                    "weekly:2026-W51",
+                    inserted,
+                    List.of(),
+                    PlayerCycleState.empty(uuid, "daily:2026-12-19"),
+                    PlayerCycleState.empty(uuid, "weekly:2026-W51")
+            );
+            QuestDefinition def = new QuestDefinition(
+                    "daily_abort", "AbortQuest", "Desc", QuestCycleType.DAILY, QuestDifficulty.EASY, 10,
+                    new ObjectiveSpec(ObjectiveType.BREAK_BLOCK, "", "STONE", 10),
+                    new RewardSpec(100, 100, List.of(), List.of())
+            );
+            ComputedReward reward = new ComputedReward(100.0, 1.0, List.of(), List.of());
+
+            ExecutorService dbExec = Executors.newSingleThreadExecutor(r -> new Thread(r, "test-db-abort"));
+            ExecutorService mainExec = Executors.newSingleThreadExecutor(r -> new Thread(r, "test-main-abort"));
+            try {
+                AtomicInteger deliveries = new AtomicInteger(0);
+                var aborted = claimService.claimAsync(
+                        session, quest, def, "OfflineSoon", reward,
+                        (d, q, r) -> deliveries.incrementAndGet(),
+                        null,
+                        () -> false,
+                        dbExec,
+                        mainExec,
+                        now
+                ).get();
+                assertEquals(RewardClaimService.ClaimOutcomeStatus.NOT_CLAIMABLE, aborted.status());
+                assertEquals(0, deliveries.get());
+                assertEquals(QuestStatus.COMPLETED, repo.findQuests(uuid, "daily:2026-12-19").get(0).status());
+                assertEquals(QuestStatus.COMPLETED, session.dailyQuests().get(0).status());
+
+                // When delivery actually throws, leave quest in CLAIMING for admin reconcile
+                var failed = claimService.claimAsync(
+                        session, session.dailyQuests().get(0), def, "OfflineSoon", reward,
+                        (d, q, r) -> {
+                            throw new IllegalStateException("Boom mid-delivery");
+                        },
+                        null,
+                        () -> true,
+                        dbExec,
+                        mainExec,
+                        now
+                ).get();
+                assertEquals(RewardClaimService.ClaimOutcomeStatus.DELIVERY_FAILED, failed.status());
+                assertEquals(QuestStatus.CLAIMING, repo.findQuests(uuid, "daily:2026-12-19").get(0).status());
+            } finally {
+                dbExec.shutdownNow();
+                mainExec.shutdownNow();
+            }
         }
     }
 }

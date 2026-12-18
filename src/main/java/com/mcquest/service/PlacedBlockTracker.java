@@ -7,7 +7,7 @@ import java.util.Map;
  * Bounded LRU tracker for player-placed blocks to prevent place-then-break farming exploits.
  */
 public final class PlacedBlockTracker {
-    private final int maxEntries;
+    private int maxEntries;
     private final Map<BlockPosKey, Boolean> placedBlocks;
 
     public PlacedBlockTracker(int maxEntries) {
@@ -21,6 +21,22 @@ public final class PlacedBlockTracker {
                 return size() > PlacedBlockTracker.this.maxEntries;
             }
         };
+    }
+
+    public synchronized void setMaxEntries(int maxEntries) {
+        if (maxEntries <= 0) {
+            throw new IllegalArgumentException("maxEntries must be > 0");
+        }
+        this.maxEntries = maxEntries;
+        var it = placedBlocks.entrySet().iterator();
+        while (placedBlocks.size() > this.maxEntries && it.hasNext()) {
+            it.next();
+            it.remove();
+        }
+    }
+
+    public synchronized int maxEntries() {
+        return maxEntries;
     }
 
     public synchronized void markPlaced(String worldName, int x, int y, int z) {

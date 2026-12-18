@@ -55,6 +55,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.entity.Player;
@@ -151,6 +152,14 @@ public class McQuestPlugin extends JavaPlugin {
 
         startPlaytimeTask();
 
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            sessionManager.loadAsync(online.getUniqueId(), online.getName(), ecoConfig, questPool, Instant.now())
+                    .exceptionally(ex -> {
+                        getLogger().warning("Failed to load online player " + online.getName() + ": " + ex.getMessage());
+                        return null;
+                    });
+        }
+
         getLogger().info("MCQuest v" + getPluginMeta().getVersion() + " enabled ("
                 + questPool.size() + " quests loaded, language=" + ecoConfig.language()
                 + ", economy=" + economyBridge.providerName() + ").");
@@ -191,10 +200,35 @@ public class McQuestPlugin extends JavaPlugin {
     public synchronized String reloadSafe() {
         try {
             loadConfigurations();
-            this.cycleClock = CycleClock.fromConfig(ecoConfig);
-            this.streakService = new StreakService(cycleClock);
-            this.rewardCalculator = new DynamicRewardCalculator(streakService);
+            CycleClock newClock = CycleClock.fromConfig(ecoConfig);
+            StreakService newStreak = new StreakService(newClock);
+            this.cycleClock = newClock;
+            this.streakService = newStreak;
+            this.rewardCalculator = new DynamicRewardCalculator(newStreak);
+            if (this.assignmentService != null) {
+                this.assignmentService.updateCycleClock(newClock);
+            }
+            if (this.progressService != null) {
+                this.progressService.updateStreakService(newStreak);
+            }
+            if (this.sessionManager != null) {
+                this.sessionManager.updateCycleClock(newClock);
+            }
+            if (this.placedBlockTracker != null) {
+                this.placedBlockTracker.setMaxEntries(ecoConfig.placedBlockCacheLimit());
+            }
             startPlaytimeTask();
+
+            if (this.sessionManager != null) {
+                Instant now = Instant.now();
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    sessionManager.refreshIfCycleChangedAsync(online.getUniqueId(), online.getName(), ecoConfig, questPool, now)
+                            .exceptionally(ex -> {
+                                getLogger().warning("Failed to refresh cycle after reload for " + online.getName() + ": " + ex.getMessage());
+                                return false;
+                            });
+                }
+            }
             return null;
         } catch (Exception ex) {
             return ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
@@ -211,14 +245,31 @@ public class McQuestPlugin extends JavaPlugin {
             player.sendMessage(messageService.format("loading-profile", Map.of()));
             return;
         }
-        menuGui.open(player, sessionOpt.get(), view, filterMode);
+        PlayerSession session = sessionOpt.get();
+        Instant now = Instant.now();
+        if (sessionManager.needsCycleRollover(session, now)) {
+            sessionManager.refreshIfCycleChangedAsync(player.getUniqueId(), player.getName(), ecoConfig, questPool, now)
+                    .thenRun(() -> Bukkit.getScheduler().runTask(this, () -> {
+                        if (!player.isOnline()) {
+                            return;
+                        }
+                        sessionManager.get(player.getUniqueId())
+                                .ifPresent(refreshed -> menuGui.open(player, refreshed, view, filterMode));
+                    }))
+                    .exceptionally(ex -> {
+                        getLogger().warning("Failed to rollover cycle when opening menu for " + player.getName() + ": " + ex.getMessage());
+                        return null;
+                    });
+            return;
+        }
+        menuGui.open(player, session, view, filterMode);
     }
 
-    public boolean claimQuestByRowId(Player player, long questRowId) {
+    public CompletableFuture<Boolean> claimQuestByRowIdAsync(Player player, long questRowId) {
         Optional<PlayerSession> sessionOpt = sessionManager.get(player.getUniqueId());
         if (sessionOpt.isEmpty()) {
             player.sendMessage(messageService.format("loading-profile", Map.of()));
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
         PlayerSession session = sessionOpt.get();
         PlayerQuest target = session.allCycleQuests().stream()
@@ -227,16 +278,16 @@ public class McQuestPlugin extends JavaPlugin {
                 .orElse(null);
         if (target == null) {
             player.sendMessage(messageService.format("quest-claim-not-found", Map.of()));
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
-        return executeClaim(player, session, target);
+        return executeClaimAsync(player, session, target);
     }
 
-    public boolean claimQuestById(Player player, String questId) {
+    public CompletableFuture<Boolean> claimQuestByIdAsync(Player player, String questId) {
         Optional<PlayerSession> sessionOpt = sessionManager.get(player.getUniqueId());
         if (sessionOpt.isEmpty()) {
             player.sendMessage(messageService.format("loading-profile", Map.of()));
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
         PlayerSession session = sessionOpt.get();
         PlayerQuest target = session.allCycleQuests().stream()
@@ -245,16 +296,16 @@ public class McQuestPlugin extends JavaPlugin {
                 .orElse(null);
         if (target == null) {
             player.sendMessage(messageService.format("quest-claim-not-found", Map.of()));
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
-        return executeClaim(player, session, target);
+        return executeClaimAsync(player, session, target);
     }
 
-    public int claimAllCompleted(Player player) {
+    public CompletableFuture<Integer> claimAllCompletedAsync(Player player) {
         Optional<PlayerSession> sessionOpt = sessionManager.get(player.getUniqueId());
         if (sessionOpt.isEmpty()) {
             player.sendMessage(messageService.format("loading-profile", Map.of()));
-            return 0;
+            return CompletableFuture.completedFuture(0);
         }
         PlayerSession session = sessionOpt.get();
         List<PlayerQuest> completed = session.allCycleQuests().stream()
@@ -262,32 +313,49 @@ public class McQuestPlugin extends JavaPlugin {
                 .toList();
         if (completed.isEmpty()) {
             player.sendMessage(messageService.format("quest-claim-none", Map.of()));
-            return 0;
+            return CompletableFuture.completedFuture(0);
         }
-        int claimed = 0;
+        CompletableFuture<Integer> chain = CompletableFuture.completedFuture(0);
         for (PlayerQuest q : completed) {
-            if (executeClaim(player, session, q)) {
-                claimed++;
-            }
+            chain = chain.thenCompose(acc -> {
+                if (!player.isOnline()) {
+                    return CompletableFuture.completedFuture(acc);
+                }
+                CompletableFuture<Boolean> step = new CompletableFuture<>();
+                runOnMainThread(() -> {
+                    if (!player.isOnline()) {
+                        step.complete(false);
+                        return;
+                    }
+                    executeClaimAsync(player, session, q).whenComplete((ok, ex) -> {
+                        if (ex != null) {
+                            step.completeExceptionally(ex);
+                        } else {
+                            step.complete(Boolean.TRUE.equals(ok));
+                        }
+                    });
+                });
+                return step.thenApply(ok -> ok ? acc + 1 : acc);
+            });
         }
-        return claimed;
+        return chain;
     }
 
-    private boolean executeClaim(Player player, PlayerSession session, PlayerQuest quest) {
+    private CompletableFuture<Boolean> executeClaimAsync(Player player, PlayerSession session, PlayerQuest quest) {
         if (quest.status() == QuestStatus.CLAIMING) {
             player.sendMessage(messageService.format("quest-claim-stuck", Map.of(
                     "token", quest.claimToken() == null ? "unknown" : quest.claimToken()
             )));
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
         if (quest.status() != QuestStatus.COMPLETED) {
             player.sendMessage(messageService.format("quest-claim-not-found", Map.of()));
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
         QuestDefinition def = questPool.findById(quest.questId()).orElse(null);
         if (def == null) {
             player.sendMessage(messageService.format("quest-claim-not-found", Map.of()));
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
 
         double boost = rewardCalculator.resolvePermissionBooster(ecoConfig, player::hasPermission);
@@ -302,10 +370,13 @@ public class McQuestPlugin extends JavaPlugin {
         QuestRewardClaimEvent claimEvent = new QuestRewardClaimEvent(player, quest, reward);
         Bukkit.getPluginManager().callEvent(claimEvent);
         if (claimEvent.isCancelled()) {
-            return false;
+            return CompletableFuture.completedFuture(false);
         }
 
-        RewardClaimService.ClaimResult result = claimService.claim(
+        Executor dbExecutor = cmd -> databaseManager.runAsync(cmd);
+        Executor mainExecutor = this::runOnMainThread;
+
+        return claimService.claimAsync(
                 session,
                 quest,
                 def,
@@ -313,31 +384,59 @@ public class McQuestPlugin extends JavaPlugin {
                 reward,
                 (d, q, r) -> rewardExecutor.deliverOnMainThread(player, d, q, r),
                 r -> rewardExecutor.checkInventorySpaceIfRequired(player, r),
+                player::isOnline,
+                dbExecutor,
+                mainExecutor,
                 Instant.now()
-        );
+        ).thenApply(result -> {
+            runOnMainThread(() -> {
+                if (!player.isOnline()) {
+                    return;
+                }
+                switch (result.status()) {
+                    case SUCCESS -> {
+                        feedbackService.playClaim(player);
+                        player.sendMessage(messageService.format("quest-claimed", Map.of(
+                                "name", def.name(),
+                                "reward", rewardExecutor.describeReward(reward)
+                        )));
+                    }
+                    case IN_FLIGHT -> player.sendMessage(messageService.format("quest-claim-in-progress", Map.of()));
+                    case STUCK_CLAIMING -> player.sendMessage(messageService.format("quest-claim-stuck",
+                            Map.of("token", result.claimToken() == null ? "unknown" : result.claimToken())));
+                    case PRECHECK_FAILED -> player.sendMessage(messageService.format("quest-claim-full-inventory",
+                            Map.of("slots", result.detail() == null ? "1" : result.detail())));
+                    case NOT_CLAIMABLE -> player.sendMessage(messageService.format("quest-claim-not-found", Map.of()));
+                    case UNSAFE_PLAYER_NAME, DELIVERY_FAILED -> player.sendMessage(messageService.format("quest-claim-stuck",
+                            Map.of("token", result.claimToken() == null ? "unsafe" : result.claimToken())));
+                }
+            });
+            return result.status() == RewardClaimService.ClaimOutcomeStatus.SUCCESS;
+        }).exceptionally(ex -> {
+            getLogger().warning("Unexpected error while claiming quest " + quest.questId() + " for " + player.getName() + ": " + ex.getMessage());
+            runOnMainThread(() -> {
+                if (player.isOnline()) {
+                    player.sendMessage(messageService.format("quest-claim-stuck", Map.of("token", "error")));
+                }
+            });
+            return false;
+        });
+    }
 
-        switch (result.status()) {
-            case SUCCESS -> {
-                feedbackService.playClaim(player);
-                player.sendMessage(messageService.format("quest-claimed", Map.of(
-                        "name", def.name(),
-                        "reward", rewardExecutor.describeReward(reward)
-                )));
-                return true;
-            }
-            case IN_FLIGHT -> player.sendMessage(messageService.format("quest-claim-in-progress", Map.of()));
-            case STUCK_CLAIMING -> player.sendMessage(messageService.format("quest-claim-stuck",
-                    Map.of("token", result.claimToken() == null ? "unknown" : result.claimToken())));
-            case PRECHECK_FAILED -> player.sendMessage(messageService.format("quest-claim-full-inventory",
-                    Map.of("slots", result.detail() == null ? "1" : result.detail())));
-            case NOT_CLAIMABLE -> player.sendMessage(messageService.format("quest-claim-not-found", Map.of()));
-            case UNSAFE_PLAYER_NAME, DELIVERY_FAILED -> player.sendMessage(messageService.format("quest-claim-stuck",
-                    Map.of("token", result.claimToken() == null ? "unsafe" : result.claimToken())));
+    private void runOnMainThread(Runnable task) {
+        if (Bukkit.isPrimaryThread()) {
+            task.run();
+        } else {
+            Bukkit.getScheduler().runTask(this, task);
         }
-        return false;
     }
 
     public void rerollCycle(Player player, QuestCycleType cycleType, boolean reopenMenu) {
+        if (!player.hasPermission("mcquest.reroll")) {
+            feedbackService.playDeny(player);
+            player.sendMessage(messageService.format("no-permission", Map.of()));
+            return;
+        }
         sessionManager.rerollAsync(player.getUniqueId(), cycleType, ecoConfig, questPool, Instant.now())
                 .thenAccept(outcome -> Bukkit.getScheduler().runTask(this, () -> {
                     if (!player.isOnline()) return;

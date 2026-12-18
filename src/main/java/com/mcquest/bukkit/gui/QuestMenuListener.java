@@ -2,7 +2,9 @@ package com.mcquest.bukkit.gui;
 
 import com.mcquest.bukkit.McQuestPlugin;
 import com.mcquest.model.QuestCycleType;
+import java.util.Map;
 import java.util.OptionalLong;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -73,19 +75,35 @@ public final class QuestMenuListener implements Listener {
             return;
         }
         if (slot == QuestMenuLayout.CLAIM_ALL_SLOT) {
-            int claimed = plugin.claimAllCompleted(player);
-            if (claimed == 0) {
-                plugin.feedback().playDeny(player);
-            }
-            plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
+            plugin.claimAllCompletedAsync(player).thenAccept(claimed -> Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline()) {
+                    return;
+                }
+                if (claimed == 0) {
+                    plugin.feedback().playDeny(player);
+                }
+                if (player.getOpenInventory().getTopInventory().getHolder() instanceof QuestMenuHolder) {
+                    plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
+                }
+            }));
             return;
         }
         if (slot == QuestMenuLayout.REROLL_DAILY_SLOT) {
+            if (!player.hasPermission("mcquest.reroll")) {
+                plugin.feedback().playDeny(player);
+                player.sendMessage(plugin.messageService().format("no-permission", Map.of()));
+                return;
+            }
             plugin.feedback().playTabSwitch(player);
             plugin.openQuestMenu(player, QuestMenuView.CONFIRM_REROLL_DAILY, filter);
             return;
         }
         if (slot == QuestMenuLayout.REROLL_WEEKLY_SLOT) {
+            if (!player.hasPermission("mcquest.reroll")) {
+                plugin.feedback().playDeny(player);
+                player.sendMessage(plugin.messageService().format("no-permission", Map.of()));
+                return;
+            }
             plugin.feedback().playTabSwitch(player);
             plugin.openQuestMenu(player, QuestMenuView.CONFIRM_REROLL_WEEKLY, filter);
             return;
@@ -93,11 +111,17 @@ public final class QuestMenuListener implements Listener {
 
         OptionalLong rowId = holder.questRowIdAt(slot);
         if (rowId.isPresent()) {
-            boolean claimed = plugin.claimQuestByRowId(player, rowId.getAsLong());
-            if (!claimed) {
-                plugin.feedback().playDeny(player);
-            }
-            plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
+            plugin.claimQuestByRowIdAsync(player, rowId.getAsLong()).thenAccept(claimed -> Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!player.isOnline()) {
+                    return;
+                }
+                if (!claimed) {
+                    plugin.feedback().playDeny(player);
+                }
+                if (player.getOpenInventory().getTopInventory().getHolder() instanceof QuestMenuHolder) {
+                    plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
+                }
+            }));
         }
     }
 

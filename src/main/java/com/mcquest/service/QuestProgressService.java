@@ -21,10 +21,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * Pure Java progression engine that evaluates objectives, clamps progress, and triggers streak updates.
  */
 public final class QuestProgressService {
-    private final StreakService streakService;
+    private volatile StreakService streakService;
     private final Map<String, ObjectiveHandler> customHandlers = new ConcurrentHashMap<>();
 
     public QuestProgressService(StreakService streakService) {
+        this.streakService = Objects.requireNonNull(streakService, "streakService");
+    }
+
+    public void updateStreakService(StreakService streakService) {
         this.streakService = Objects.requireNonNull(streakService, "streakService");
     }
 

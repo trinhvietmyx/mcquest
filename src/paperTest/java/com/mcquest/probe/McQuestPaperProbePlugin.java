@@ -17,6 +17,7 @@ import com.mcquest.model.QuestCycleType;
 import com.mcquest.model.QuestDefinition;
 import com.mcquest.model.QuestStatus;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
@@ -377,15 +378,23 @@ public final class McQuestPaperProbePlugin extends JavaPlugin {
             ecoQuest.addAdminProgress(player, firstActive.questId(), firstActive.targetAmount());
         }
         int before = customRewardDeliveries.get();
-        boolean c1 = ecoQuest.claimQuestByRowId(player, firstActive.id());
-        boolean c2 = ecoQuest.claimQuestByRowId(player, firstActive.id());
-        int deliveries = customRewardDeliveries.get() - before;
+        CompletableFuture<Boolean> f1 = ecoQuest.claimQuestByRowIdAsync(player, firstActive.id());
+        CompletableFuture<Boolean> f2 = ecoQuest.claimQuestByRowIdAsync(player, firstActive.id());
+        CompletableFuture.allOf(f1, f2).whenComplete((ignored, ex) -> Bukkit.getScheduler().runTask(ecoQuest, () -> {
+            if (ex != null) {
+                sender.sendMessage("PROBE_FAIL doubleclaim ex=" + ex.getMessage());
+                return;
+            }
+            boolean c1 = Boolean.TRUE.equals(f1.join());
+            boolean c2 = Boolean.TRUE.equals(f2.join());
+            int deliveries = customRewardDeliveries.get() - before;
 
-        if (!c1 || c2 || deliveries != 1) {
-            sender.sendMessage("PROBE_FAIL doubleclaim c1=" + c1 + " c2=" + c2 + " deliveries=" + deliveries);
-            return;
-        }
-        sender.sendMessage("PROBE_DOUBLECLAIM_OK quest=" + firstActive.questId() + " deliveries=" + deliveries);
+            if (!c1 || c2 || deliveries != 1) {
+                sender.sendMessage("PROBE_FAIL doubleclaim c1=" + c1 + " c2=" + c2 + " deliveries=" + deliveries);
+                return;
+            }
+            sender.sendMessage("PROBE_DOUBLECLAIM_OK quest=" + firstActive.questId() + " deliveries=" + deliveries);
+        }));
     }
 
     private void handleReroll(CommandSender sender, McQuestPlugin ecoQuest, String[] args) {

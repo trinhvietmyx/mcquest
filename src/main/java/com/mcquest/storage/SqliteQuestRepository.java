@@ -221,16 +221,111 @@ public final class SqliteQuestRepository implements QuestRepository {
     }
 
     @Override
+    public synchronized List<PlayerQuest> replaceActiveQuestsAndIncrementReroll(
+            UUID playerUuid,
+            String cycleKey,
+            List<PlayerQuest> replacements
+    ) {
+        try {
+            Connection conn = databaseManager.connection();
+            boolean prev = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement deletePs = conn.prepareStatement(
+                        "DELETE FROM player_quests WHERE player_uuid = ? AND cycle_key = ? AND status = 'ACTIVE'")) {
+                    deletePs.setString(1, playerUuid.toString());
+                    deletePs.setString(2, cycleKey);
+                    deletePs.executeUpdate();
+                }
+
+                try (PreparedStatement insertPs = conn.prepareStatement("""
+                        INSERT INTO player_quests(
+                            player_uuid, cycle_key, cycle_type, quest_id, difficulty,
+                            objective_type, target_key, target_amount, progress, status,
+                            claim_token, assigned_at, completed_at, claimed_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, Statement.RETURN_GENERATED_KEYS)) {
+                    for (PlayerQuest q : replacements) {
+                        insertPs.setString(1, q.playerUuid().toString());
+                        insertPs.setString(2, q.cycleKey());
+                        insertPs.setString(3, q.cycleType().name());
+                        insertPs.setString(4, q.questId());
+                        insertPs.setString(5, q.difficulty().name());
+                        insertPs.setString(6, q.objectiveType().name());
+                        insertPs.setString(7, q.targetKey());
+                        insertPs.setInt(8, q.targetAmount());
+                        insertPs.setInt(9, q.progress());
+                        insertPs.setString(10, q.status().name());
+                        insertPs.setString(11, q.claimToken());
+                        insertPs.setString(12, q.assignedAt().toString());
+                        insertPs.setString(13, q.completedAt() == null ? null : q.completedAt().toString());
+                        insertPs.setString(14, q.claimedAt() == null ? null : q.claimedAt().toString());
+                        insertPs.executeUpdate();
+                    }
+                }
+
+                try (PreparedStatement statePs = conn.prepareStatement("""
+                        INSERT INTO player_cycle_state(player_uuid, cycle_key, rerolls_used, claims_count)
+                        VALUES (?, ?, 1, 0)
+                        ON CONFLICT(player_uuid, cycle_key) DO UPDATE SET rerolls_used = rerolls_used + 1
+                        """)) {
+                    statePs.setString(1, playerUuid.toString());
+                    statePs.setString(2, cycleKey);
+                    statePs.executeUpdate();
+                }
+
+                List<PlayerQuest> updated = new ArrayList<>();
+                try (PreparedStatement selectPs = conn.prepareStatement("""
+                        SELECT id, player_uuid, cycle_key, cycle_type, quest_id, difficulty,
+                               objective_type, target_key, target_amount, progress, status,
+                               claim_token, assigned_at, completed_at, claimed_at
+                        FROM player_quests
+                        WHERE player_uuid = ? AND cycle_key = ?
+                        ORDER BY id ASC
+                        """)) {
+                    selectPs.setString(1, playerUuid.toString());
+                    selectPs.setString(2, cycleKey);
+                    try (ResultSet rs = selectPs.executeQuery()) {
+                        while (rs.next()) {
+                            updated.add(mapQuest(rs));
+                        }
+                    }
+                }
+
+                conn.commit();
+                return updated;
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(prev);
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to atomically reroll active quests", ex);
+        }
+    }
+
+    @Override
     public synchronized void deleteAllQuests(UUID playerUuid) {
         try {
             Connection conn = databaseManager.connection();
-            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM player_quests WHERE player_uuid = ?")) {
-                ps.setString(1, playerUuid.toString());
-                ps.executeUpdate();
-            }
-            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM player_cycle_state WHERE player_uuid = ?")) {
-                ps.setString(1, playerUuid.toString());
-                ps.executeUpdate();
+            boolean prev = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM player_quests WHERE player_uuid = ?")) {
+                    ps.setString(1, playerUuid.toString());
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("DELETE FROM player_cycle_state WHERE player_uuid = ?")) {
+                    ps.setString(1, playerUuid.toString());
+                    ps.executeUpdate();
+                }
+                conn.commit();
+            } catch (SQLException ex) {
+                conn.rollback();
+                throw ex;
+            } finally {
+                conn.setAutoCommit(prev);
             }
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to delete all quests for " + playerUuid, ex);

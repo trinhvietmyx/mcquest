@@ -67,6 +67,46 @@ class QuestAssignmentServiceTest {
         }
     }
 
+    @Test
+    void rerollTransactionRollsBackOnDuplicateConstraintAndUpdateCycleClockApplies(@TempDir Path dir) throws Exception {
+        try (DatabaseManager db = new DatabaseManager(dir.resolve("reroll-atomic.db"))) {
+            db.initialize();
+            SqliteQuestRepository repo = new SqliteQuestRepository(db);
+            CycleClock vnClock = new CycleClock(ZoneId.of("Asia/Ho_Chi_Minh"), 0, DayOfWeek.MONDAY);
+            QuestAssignmentService service = new QuestAssignmentService(repo, vnClock, new Random(7L));
+
+            McQuestConfig config = defaultConfig();
+            QuestPoolConfig pool = samplePool();
+            UUID uuid = UUID.randomUUID();
+            Instant now = Instant.parse("2026-12-19T18:00:00Z"); // 2026-12-20 01:00 in Asia/Ho_Chi_Minh
+
+            List<PlayerQuest> assigned = service.ensureCycleAssigned(uuid, QuestCycleType.DAILY, config, pool, now);
+            assertEquals("daily:2026-12-20", assigned.get(0).cycleKey());
+            String cycleKey = assigned.get(0).cycleKey();
+
+            // Attempt atomic reroll with duplicate quest_id to trigger SQLite UNIQUE constraint failure
+            PlayerQuest dup = new PlayerQuest(
+                    0L, uuid, cycleKey, QuestCycleType.DAILY, "dup_id",
+                    QuestDifficulty.EASY, ObjectiveType.BREAK_BLOCK, "STONE", 10, 0,
+                    QuestStatus.ACTIVE, null, now, null, null
+            );
+            assertThrows(IllegalStateException.class, () ->
+                    repo.replaceActiveQuestsAndIncrementReroll(uuid, cycleKey, List.of(dup, dup))
+            );
+
+            // Original active quests and rerolls_used must be completely intact
+            List<PlayerQuest> afterRollback = repo.findQuests(uuid, cycleKey);
+            assertEquals(3, afterRollback.size());
+            assertEquals(0, repo.getOrCreateCycleState(uuid, cycleKey).rerollsUsed());
+
+            // Switching clock to UTC should change the resolved cycle key for the same instant
+            CycleClock utcClock = new CycleClock(ZoneId.of("UTC"), 0, DayOfWeek.MONDAY);
+            service.updateCycleClock(utcClock);
+            List<PlayerQuest> utcAssigned = service.ensureCycleAssigned(uuid, QuestCycleType.DAILY, config, pool, now);
+            assertEquals("daily:2026-12-19", utcAssigned.get(0).cycleKey());
+        }
+    }
+
     private McQuestConfig defaultConfig() {
         return new McQuestConfig(
                 "vi", ZoneId.of("Asia/Ho_Chi_Minh"), 0, DayOfWeek.MONDAY,

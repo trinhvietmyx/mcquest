@@ -22,7 +22,7 @@ import java.util.UUID;
  */
 public final class QuestAssignmentService {
     private final QuestRepository repository;
-    private final CycleClock cycleClock;
+    private volatile CycleClock cycleClock;
     private final Random random;
 
     public QuestAssignmentService(QuestRepository repository, CycleClock cycleClock) {
@@ -33,6 +33,10 @@ public final class QuestAssignmentService {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.cycleClock = Objects.requireNonNull(cycleClock, "cycleClock");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    public void updateCycleClock(CycleClock cycleClock) {
+        this.cycleClock = Objects.requireNonNull(cycleClock, "cycleClock");
     }
 
     public List<PlayerQuest> ensureCycleAssigned(
@@ -93,11 +97,11 @@ public final class QuestAssignmentService {
             return new RerollOutcome(RerollStatus.NO_ACTIVE_QUESTS, limit - cycleState.rerollsUsed(), current);
         }
 
-        repository.deleteActiveQuests(playerUuid, cycleKey);
-        repository.insertQuests(toPlayerQuests(playerUuid, cycleKey, cycleType, replacement, now));
-        repository.incrementRerollsUsed(playerUuid, cycleKey);
-
-        List<PlayerQuest> updated = repository.findQuests(playerUuid, cycleKey);
+        List<PlayerQuest> updated = repository.replaceActiveQuestsAndIncrementReroll(
+                playerUuid,
+                cycleKey,
+                toPlayerQuests(playerUuid, cycleKey, cycleType, replacement, now)
+        );
         int remaining = Math.max(0, limit - (cycleState.rerollsUsed() + 1));
         return new RerollOutcome(RerollStatus.SUCCESS, remaining, updated);
     }

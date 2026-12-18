@@ -29,19 +29,19 @@ public final class PlayerSessionListener implements Listener {
 
         plugin.sessionManager()
                 .loadAsync(uuid, name, plugin.ecoConfig(), plugin.questPool(), Instant.now())
-                .thenAccept(loaded -> {
-                    if (loaded.stuckClaimCount() > 0) {
-                        Bukkit.getScheduler().runTask(plugin, () -> {
-                            Player online = Bukkit.getPlayer(uuid);
-                            if (online != null && online.isOnline()) {
-                                online.sendMessage(plugin.messageService().format(
-                                        "pending-reconcile-login",
-                                        Map.of("count", String.valueOf(loaded.stuckClaimCount()))
-                                ));
-                            }
-                        });
+                .thenAccept(loaded -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    Player online = Bukkit.getPlayer(uuid);
+                    if (online == null || !online.isOnline()) {
+                        plugin.sessionManager().remove(uuid);
+                        return;
                     }
-                })
+                    if (loaded.stuckClaimCount() > 0) {
+                        online.sendMessage(plugin.messageService().format(
+                                "pending-reconcile-login",
+                                Map.of("count", String.valueOf(loaded.stuckClaimCount()))
+                        ));
+                    }
+                }))
                 .exceptionally(ex -> {
                     plugin.getLogger().warning("Failed to load quest profile for " + name + ": " + ex.getMessage());
                     return null;

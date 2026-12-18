@@ -12,7 +12,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -129,6 +132,134 @@ public final class RewardClaimService {
         } finally {
             inFlightQuestRows.remove(quest.id());
         }
+    }
+
+    /**
+     * Executes the 2-phase claim flow asynchronously:
+     * pre-checks on caller thread -> phase 1 DB tryBeginClaim on dbExecutor ->
+     * phase 2 reward delivery on mainThreadExecutor -> phase 3 DB finalize on dbExecutor.
+     */
+    public CompletableFuture<ClaimResult> claimAsync(
+            PlayerSession session,
+            PlayerQuest quest,
+            QuestDefinition definition,
+            String playerName,
+            ComputedReward reward,
+            RewardDeliveryExecutor deliveryExecutor,
+            PreClaimValidator preClaimValidator,
+            BooleanSupplier canDeliverOnMainThread,
+            Executor dbExecutor,
+            Executor mainThreadExecutor,
+            Instant now
+    ) {
+        Objects.requireNonNull(quest, "quest");
+        Objects.requireNonNull(reward, "reward");
+        Objects.requireNonNull(deliveryExecutor, "deliveryExecutor");
+        Objects.requireNonNull(dbExecutor, "dbExecutor");
+        Objects.requireNonNull(mainThreadExecutor, "mainThreadExecutor");
+
+        if (!reward.commands().isEmpty() && !isSafePlayerName(playerName)) {
+            return CompletableFuture.completedFuture(new ClaimResult(
+                    ClaimOutcomeStatus.UNSAFE_PLAYER_NAME, null, reward, "Unsafe player name: " + playerName
+            ));
+        }
+
+        if (quest.status() == QuestStatus.CLAIMING) {
+            return CompletableFuture.completedFuture(new ClaimResult(
+                    ClaimOutcomeStatus.STUCK_CLAIMING, quest.claimToken(), reward, "Pending admin reconciliation"
+            ));
+        }
+        if (quest.status() != QuestStatus.COMPLETED) {
+            return CompletableFuture.completedFuture(new ClaimResult(
+                    ClaimOutcomeStatus.NOT_CLAIMABLE, quest.claimToken(), reward, "Quest status is " + quest.status()
+            ));
+        }
+
+        if (!inFlightQuestRows.add(quest.id())) {
+            return CompletableFuture.completedFuture(new ClaimResult(
+                    ClaimOutcomeStatus.IN_FLIGHT, null, reward, "Claim already in progress"
+            ));
+        }
+
+        try {
+            if (preClaimValidator != null) {
+                String validationError = preClaimValidator.validate(reward);
+                if (validationError != null) {
+                    inFlightQuestRows.remove(quest.id());
+                    return CompletableFuture.completedFuture(new ClaimResult(
+                            ClaimOutcomeStatus.PRECHECK_FAILED, null, reward, validationError
+                    ));
+                }
+            }
+        } catch (Throwable ex) {
+            inFlightQuestRows.remove(quest.id());
+            return CompletableFuture.failedFuture(ex);
+        }
+
+        String claimToken = UUID.randomUUID().toString();
+        String itemsSummary = reward.items().stream()
+                .map(RewardItemSpec::material)
+                .collect(Collectors.joining(","));
+        String commandsSummary = String.join(" | ", reward.commands());
+
+        return CompletableFuture.supplyAsync(() -> {
+            QuestRepository.ClaimStartOutcome start = repository.tryBeginClaim(
+                    quest.id(),
+                    quest.playerUuid(),
+                    playerName,
+                    claimToken,
+                    reward.moneyAmount(),
+                    itemsSummary,
+                    commandsSummary,
+                    now
+            );
+            if (start.status() == QuestRepository.ClaimStartStatus.STUCK_CLAIMING) {
+                return new ClaimResult(ClaimOutcomeStatus.STUCK_CLAIMING, start.existingClaimToken(), reward, "Stuck in CLAIMING");
+            }
+            if (start.status() != QuestRepository.ClaimStartStatus.STARTED) {
+                return new ClaimResult(ClaimOutcomeStatus.NOT_CLAIMABLE, start.existingClaimToken(), reward, "Already claimed or in progress");
+            }
+            if (session != null) {
+                session.updateQuest(quest.withStatus(QuestStatus.CLAIMING, claimToken, null));
+            }
+            return null;
+        }, dbExecutor).thenCompose(earlyResult -> {
+            if (earlyResult != null) {
+                return CompletableFuture.completedFuture(earlyResult);
+            }
+            return CompletableFuture.supplyAsync(() -> {
+                if (canDeliverOnMainThread != null && !canDeliverOnMainThread.getAsBoolean()) {
+                    return new DeliveryStepOutcome(true, false, "Player disconnected before reward delivery");
+                }
+                try {
+                    deliveryExecutor.deliver(definition, quest, reward);
+                    return new DeliveryStepOutcome(false, true, null);
+                } catch (Throwable ex) {
+                    return new DeliveryStepOutcome(false, false, ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+                }
+            }, mainThreadExecutor).thenApplyAsync(delivery -> {
+                if (delivery.abortedBeforeDelivery()) {
+                    repository.reconcileRetry(claimToken, now);
+                    if (session != null) {
+                        session.updateQuest(quest.withStatus(QuestStatus.COMPLETED, null, null));
+                    }
+                    return new ClaimResult(ClaimOutcomeStatus.NOT_CLAIMABLE, claimToken, reward, delivery.errorMessage());
+                }
+                if (!delivery.delivered()) {
+                    repository.recordClaimFailure(claimToken, delivery.errorMessage(), now);
+                    return new ClaimResult(ClaimOutcomeStatus.DELIVERY_FAILED, claimToken, reward, delivery.errorMessage());
+                }
+                repository.completeClaimSuccess(quest.id(), claimToken, quest.playerUuid(), quest.cycleKey(), now);
+                if (session != null) {
+                    session.updateQuest(quest.withStatus(QuestStatus.CLAIMED, claimToken, now));
+                    session.incrementClaimsCount(quest.cycleType());
+                }
+                return new ClaimResult(ClaimOutcomeStatus.SUCCESS, claimToken, reward, null);
+            }, dbExecutor);
+        }).whenComplete((res, ex) -> inFlightQuestRows.remove(quest.id()));
+    }
+
+    private record DeliveryStepOutcome(boolean abortedBeforeDelivery, boolean delivered, String errorMessage) {
     }
 
     public List<RewardLedgerEntry> listPendingReconciliations() {

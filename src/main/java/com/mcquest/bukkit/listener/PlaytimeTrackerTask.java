@@ -3,6 +3,7 @@ package com.mcquest.bukkit.listener;
 import com.mcquest.api.ObjectiveType;
 import com.mcquest.bukkit.McQuestPlugin;
 import com.mcquest.service.PlayerSession;
+import java.time.Instant;
 import java.util.Optional;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -21,12 +22,23 @@ public final class PlaytimeTrackerTask implements Runnable {
 
     @Override
     public void run() {
+        Instant now = Instant.now();
         for (Player player : Bukkit.getOnlinePlayers()) {
             Optional<PlayerSession> sessionOpt = plugin.sessionManager().get(player.getUniqueId());
             if (sessionOpt.isEmpty()) {
                 continue;
             }
-            int minutes = sessionOpt.get().addPlaytimeSecondsAndDrainMinutes(intervalSeconds);
+            PlayerSession session = sessionOpt.get();
+            if (plugin.sessionManager().needsCycleRollover(session, now)) {
+                plugin.sessionManager()
+                        .refreshIfCycleChangedAsync(player.getUniqueId(), player.getName(), plugin.ecoConfig(), plugin.questPool(), now)
+                        .exceptionally(ex -> {
+                            plugin.getLogger().warning("Failed to rollover quest cycle for " + player.getName() + ": " + ex.getMessage());
+                            return false;
+                        });
+                continue;
+            }
+            int minutes = session.addPlaytimeSecondsAndDrainMinutes(intervalSeconds);
             if (minutes > 0) {
                 plugin.handleObjectiveProgress(player, ObjectiveType.PLAYTIME_MINUTES, "", "ONLINE", minutes);
             }

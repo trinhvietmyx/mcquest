@@ -31,6 +31,12 @@ public interface QuestRepository {
 
     void deleteActiveQuests(UUID playerUuid, String cycleKey);
 
+    List<PlayerQuest> replaceActiveQuestsAndIncrementReroll(
+            UUID playerUuid,
+            String cycleKey,
+            List<PlayerQuest> replacements
+    );
+
     void deleteQuestsForCycle(UUID playerUuid, String cycleKey);
 
     void deleteAllQuests(UUID playerUuid);

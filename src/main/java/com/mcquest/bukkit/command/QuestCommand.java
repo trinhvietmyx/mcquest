@@ -55,9 +55,9 @@ public final class QuestCommand implements CommandExecutor, TabCompleter {
         switch (sub) {
             case "claim" -> {
                 if (args.length >= 2) {
-                    plugin.claimQuestById(player, args[1]);
+                    plugin.claimQuestByIdAsync(player, args[1]);
                 } else {
-                    plugin.claimAllCompleted(player);
+                    plugin.claimAllCompletedAsync(player);
                 }
                 return true;
             }
