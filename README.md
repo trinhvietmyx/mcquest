@@ -1,6 +1,6 @@
 ![MCQuest Banner](assets/banner.png)
 
-<p>
+<p align="center">
   <img src="https://img.shields.io/badge/Java_21-b45309?style=flat-square&logo=openjdk&logoColor=white" height="28" alt="Java 21" />
   <img src="https://img.shields.io/badge/Paper_1.21.x-2563eb?style=flat-square&logo=spigotmc&logoColor=white" height="28" alt="Paper 1.21.x" />
   <img src="https://img.shields.io/badge/Gradle-02303A?style=flat-square&logo=gradle&logoColor=white" height="28" alt="Gradle" />
