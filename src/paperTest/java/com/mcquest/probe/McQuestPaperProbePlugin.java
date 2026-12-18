@@ -180,7 +180,7 @@ public final class McQuestPaperProbePlugin extends JavaPlugin {
         }
         cropBlock.setType(prevCropMat, false);
 
-        // 3. Spawner mob vs natural mob kill check
+        // 3. Spawner & Trial Spawner mob vs natural mob kill check
         Location loc = player.getLocation();
         Zombie spawnerMob = (Zombie) world.spawnEntity(loc, EntityType.ZOMBIE, CreatureSpawnEvent.SpawnReason.SPAWNER);
         NamespacedKey spawnerKey = new NamespacedKey(ecoQuest, "spawner_mob");
@@ -188,6 +188,11 @@ public final class McQuestPaperProbePlugin extends JavaPlugin {
         spawnerMob.setKiller(player);
         spawnerMob.setHealth(0);
         spawnerMob.remove();
+
+        Zombie trialSpawnerMob = (Zombie) world.spawnEntity(loc, EntityType.ZOMBIE, CreatureSpawnEvent.SpawnReason.TRIAL_SPAWNER);
+        boolean hasTrialSpawnerTag = trialSpawnerMob.getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE);
+        trialSpawnerMob.remove();
+        hasSpawnerTag = hasSpawnerTag && hasTrialSpawnerTag;
 
         // 4. Fish event check
         Item caughtItem = world.dropItem(loc, new ItemStack(Material.COD, 1));

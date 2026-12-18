@@ -6,6 +6,7 @@ import com.mcquest.service.PlayerSession;
 import java.time.Instant;
 import java.util.Optional;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 
 /**
@@ -36,6 +37,15 @@ public final class PlaytimeTrackerTask implements Runnable {
                             plugin.getLogger().warning("Failed to rollover quest cycle for " + player.getName() + ": " + ex.getMessage());
                             return false;
                         });
+                continue;
+            }
+            if (plugin.ecoConfig().ignoreCreativeMode()
+                    && (player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR)) {
+                continue;
+            }
+            if (plugin.ecoConfig().ignoreAfkPlaytime()
+                    && plugin.afkTracker() != null
+                    && plugin.afkTracker().isAfk(player.getUniqueId(), plugin.ecoConfig().afkTimeoutSeconds(), now)) {
                 continue;
             }
             int minutes = session.addPlaytimeSecondsAndDrainMinutes(intervalSeconds);

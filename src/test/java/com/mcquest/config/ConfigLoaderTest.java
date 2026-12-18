@@ -30,6 +30,10 @@ class ConfigLoaderTest {
         assertTrue(bundle.config().bossbarEnabled());
         assertEquals(4, bundle.config().bossbarDurationSeconds());
         assertTrue(bundle.config().titleOnComplete());
+        assertTrue(bundle.config().ignoreCreativeMode());
+        assertTrue(bundle.config().trackPistonMoves());
+        assertTrue(bundle.config().ignoreAfkPlaytime());
+        assertEquals(300, bundle.config().afkTimeoutSeconds());
         assertTrue(bundle.warnings().isEmpty());
     }
 
@@ -49,6 +53,27 @@ class ConfigLoaderTest {
         assertTrue(bundle.config().bossbarEnabled());
         assertEquals(4, bundle.config().bossbarDurationSeconds());
         assertTrue(bundle.config().titleOnComplete());
+        assertTrue(bundle.config().ignoreCreativeMode());
+        assertTrue(bundle.config().trackPistonMoves());
+        assertTrue(bundle.config().ignoreAfkPlaytime());
+        assertEquals(300, bundle.config().afkTimeoutSeconds());
+    }
+
+    @Test
+    void rejectsInvalidAfkTimeout(@TempDir Path dir) throws IOException {
+        Path configPath = dir.resolve("config.yml");
+        Files.writeString(configPath, """
+                language: vi
+                anti-exploit:
+                  afk-timeout-seconds: 5
+                """);
+        Path questsPath = copyResource("/quests.yml", dir.resolve("quests.yml"));
+
+        ConfigValidationException ex = assertThrows(
+                ConfigValidationException.class,
+                () -> new ConfigLoader().load(configPath, questsPath)
+        );
+        assertTrue(String.join("\n", ex.errors()).contains("anti-exploit.afk-timeout-seconds"));
     }
 
     @Test

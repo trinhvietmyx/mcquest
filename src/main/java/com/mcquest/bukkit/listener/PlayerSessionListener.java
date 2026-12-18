@@ -26,6 +26,9 @@ public final class PlayerSessionListener implements Listener {
         Player player = event.getPlayer();
         UUID uuid = player.getUniqueId();
         String name = player.getName();
+        if (plugin.afkTracker() != null) {
+            plugin.afkTracker().recordActivity(uuid, Instant.now());
+        }
 
         plugin.sessionManager()
                 .loadAsync(uuid, name, plugin.ecoConfig(), plugin.questPool(), Instant.now())
@@ -52,6 +55,9 @@ public final class PlayerSessionListener implements Listener {
     public void onPlayerQuit(PlayerQuitEvent event) {
         if (plugin.feedback() != null) {
             plugin.feedback().clearPlayer(event.getPlayer().getUniqueId());
+        }
+        if (plugin.afkTracker() != null) {
+            plugin.afkTracker().remove(event.getPlayer().getUniqueId());
         }
         plugin.sessionManager().remove(event.getPlayer().getUniqueId());
     }

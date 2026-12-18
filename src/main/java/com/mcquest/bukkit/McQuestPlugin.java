@@ -30,6 +30,7 @@ import com.mcquest.model.QuestCycleType;
 import com.mcquest.model.QuestDefinition;
 import com.mcquest.model.QuestStatus;
 import com.mcquest.model.RewardLedgerEntry;
+import com.mcquest.service.AfkActivityTracker;
 import com.mcquest.service.CycleClock;
 import com.mcquest.service.DynamicRewardCalculator;
 import com.mcquest.service.PlacedBlockTracker;
@@ -79,6 +80,7 @@ public class McQuestPlugin extends JavaPlugin {
     private QuestProgressService progressService;
     private PlayerSessionManager sessionManager;
     private PlacedBlockTracker placedBlockTracker;
+    private AfkActivityTracker afkTracker;
     private volatile DynamicRewardCalculator rewardCalculator;
     private RewardClaimService claimService;
     private EconomyBridge economyBridge;
@@ -116,6 +118,7 @@ public class McQuestPlugin extends JavaPlugin {
         this.progressService = new QuestProgressService(streakService);
         this.sessionManager = new PlayerSessionManager(databaseManager, repository, assignmentService, cycleClock);
         this.placedBlockTracker = new PlacedBlockTracker(ecoConfig.placedBlockCacheLimit());
+        this.afkTracker = new AfkActivityTracker();
         this.rewardCalculator = new DynamicRewardCalculator(streakService);
         this.claimService = new RewardClaimService(repository);
         this.economyBridge = HookBootstrap.initEconomy(this);
@@ -134,7 +137,7 @@ public class McQuestPlugin extends JavaPlugin {
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerSessionListener(this), this);
-        pm.registerEvents(new QuestObjectiveListener(this, placedBlockTracker), this);
+        pm.registerEvents(new QuestObjectiveListener(this, placedBlockTracker, afkTracker), this);
         pm.registerEvents(new QuestMenuListener(this), this);
 
         var questCmd = getCommand("quest");
@@ -153,6 +156,7 @@ public class McQuestPlugin extends JavaPlugin {
         startPlaytimeTask();
 
         for (Player online : Bukkit.getOnlinePlayers()) {
+            afkTracker.recordActivity(online.getUniqueId(), Instant.now());
             sessionManager.loadAsync(online.getUniqueId(), online.getName(), ecoConfig, questPool, Instant.now())
                     .exceptionally(ex -> {
                         getLogger().warning("Failed to load online player " + online.getName() + ": " + ex.getMessage());
@@ -177,6 +181,9 @@ public class McQuestPlugin extends JavaPlugin {
         }
         if (sessionManager != null) {
             sessionManager.clearAll();
+        }
+        if (afkTracker != null) {
+            afkTracker.clear();
         }
         if (databaseManager != null) {
             databaseManager.flushAndClose(Duration.ofSeconds(5));
@@ -677,6 +684,10 @@ public class McQuestPlugin extends JavaPlugin {
 
     public PlacedBlockTracker placedBlockTracker() {
         return placedBlockTracker;
+    }
+
+    public AfkActivityTracker afkTracker() {
+        return afkTracker;
     }
 
     public DynamicRewardCalculator rewardCalculator() {

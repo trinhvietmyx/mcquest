@@ -158,6 +158,13 @@ public final class ConfigLoader {
         int placedLimit = positiveInt(yaml, "anti-exploit.placed-block-cache-limit", 16384, 64, errors);
         boolean ignoreSpawner = yaml.getBoolean("anti-exploit.ignore-spawner-mobs", true);
         boolean requireMature = yaml.getBoolean("anti-exploit.require-mature-crops", true);
+        boolean ignoreCreative = yaml.getBoolean("anti-exploit.ignore-creative-mode", true);
+        boolean trackPistonMoves = yaml.getBoolean("anti-exploit.track-piston-moves", true);
+        boolean ignoreAfkPlaytime = yaml.getBoolean("anti-exploit.ignore-afk-playtime", true);
+        int afkTimeoutSeconds = yaml.getInt("anti-exploit.afk-timeout-seconds", 300);
+        if (afkTimeoutSeconds < 30 || afkTimeoutSeconds > 86400) {
+            errors.add("config.yml: anti-exploit.afk-timeout-seconds must be between 30 and 86400");
+        }
         int playtimeInterval = positiveInt(yaml, "playtime.check-interval-seconds", 60, 5, errors);
         String guiTitle = yaml.getString("gui.title",
                 "<gradient:#10b981:#f59e0b><bold>✦ MCQuest</bold></gradient> <dark_gray>┃</dark_gray> <gray>Nhiệm Vụ Survival</gray>");
@@ -205,7 +212,11 @@ public final class ConfigLoader {
                 soundsEnabled,
                 bossbarEnabled,
                 bossbarDurationSeconds,
-                titleOnComplete
+                titleOnComplete,
+                ignoreCreative,
+                trackPistonMoves,
+                ignoreAfkPlaytime,
+                afkTimeoutSeconds
         );
     }
 

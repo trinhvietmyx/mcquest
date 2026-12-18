@@ -37,6 +37,10 @@ anti-exploit:
   placed-block-cache-limit: 16384
   ignore-spawner-mobs: true
   require-mature-crops: true
+  ignore-creative-mode: true
+  track-piston-moves: true
+  ignore-afk-playtime: true
+  afk-timeout-seconds: 300
 
 playtime:
   check-interval-seconds: 60
