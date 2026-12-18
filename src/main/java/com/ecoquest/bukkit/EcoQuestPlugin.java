@@ -4,9 +4,13 @@ import com.ecoquest.api.EcoQuestProvider;
 import com.ecoquest.api.ObjectiveType;
 import com.ecoquest.api.event.QuestCompleteEvent;
 import com.ecoquest.api.event.QuestProgressEvent;
+import com.ecoquest.bukkit.hook.EconomyBridge;
+import com.ecoquest.bukkit.hook.PlaceholderApiHook;
+import com.ecoquest.bukkit.hook.VaultEconomyBridge;
 import com.ecoquest.bukkit.listener.PlayerSessionListener;
 import com.ecoquest.bukkit.listener.PlaytimeTrackerTask;
 import com.ecoquest.bukkit.listener.QuestObjectiveListener;
+import com.ecoquest.bukkit.reward.BukkitRewardExecutor;
 import com.ecoquest.config.ConfigLoader;
 import com.ecoquest.config.ConfigValidationException;
 import com.ecoquest.config.EcoQuestConfig;
@@ -14,11 +18,13 @@ import com.ecoquest.config.MessageService;
 import com.ecoquest.config.QuestPoolConfig;
 import com.ecoquest.model.QuestDefinition;
 import com.ecoquest.service.CycleClock;
+import com.ecoquest.service.DynamicRewardCalculator;
 import com.ecoquest.service.PlacedBlockTracker;
 import com.ecoquest.service.PlayerSession;
 import com.ecoquest.service.PlayerSessionManager;
 import com.ecoquest.service.QuestAssignmentService;
 import com.ecoquest.service.QuestProgressService;
+import com.ecoquest.service.RewardClaimService;
 import com.ecoquest.service.StreakService;
 import com.ecoquest.storage.DatabaseManager;
 import com.ecoquest.storage.SqliteQuestRepository;
@@ -51,6 +57,10 @@ public class EcoQuestPlugin extends JavaPlugin {
     private QuestProgressService progressService;
     private PlayerSessionManager sessionManager;
     private PlacedBlockTracker placedBlockTracker;
+    private DynamicRewardCalculator rewardCalculator;
+    private RewardClaimService claimService;
+    private EconomyBridge economyBridge;
+    private BukkitRewardExecutor rewardExecutor;
     private EcoQuestApiImpl apiImpl;
     private BukkitTask playtimeTask;
 
@@ -82,6 +92,10 @@ public class EcoQuestPlugin extends JavaPlugin {
         this.progressService = new QuestProgressService(streakService);
         this.sessionManager = new PlayerSessionManager(databaseManager, repository, assignmentService, cycleClock);
         this.placedBlockTracker = new PlacedBlockTracker(ecoConfig.placedBlockCacheLimit());
+        this.rewardCalculator = new DynamicRewardCalculator(streakService);
+        this.claimService = new RewardClaimService(repository);
+        this.economyBridge = VaultEconomyBridge.createIfPresent();
+        this.rewardExecutor = new BukkitRewardExecutor(this, economyBridge);
 
         this.apiImpl = new EcoQuestApiImpl(
                 getPluginMeta().getVersion(),
@@ -90,6 +104,7 @@ public class EcoQuestPlugin extends JavaPlugin {
                 this::handleObjectiveProgress
         );
         EcoQuestProvider.register(apiImpl);
+        PlaceholderApiHook.registerIfPresent(this);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new PlayerSessionListener(this), this);
@@ -266,6 +281,22 @@ public class EcoQuestPlugin extends JavaPlugin {
 
     public PlacedBlockTracker placedBlockTracker() {
         return placedBlockTracker;
+    }
+
+    public DynamicRewardCalculator rewardCalculator() {
+        return rewardCalculator;
+    }
+
+    public RewardClaimService claimService() {
+        return claimService;
+    }
+
+    public EconomyBridge economyBridge() {
+        return economyBridge;
+    }
+
+    public BukkitRewardExecutor rewardExecutor() {
+        return rewardExecutor;
     }
 
     public EcoQuestApiImpl api() {

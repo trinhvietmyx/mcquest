@@ -74,29 +74,29 @@ Mục tiêu: Hoàn thiện lõi nghiệp vụ chu kỳ thời gian Việt Nam, p
 ## Mốc 3 (M3) — Phần thưởng Động, Chống Trùng thưởng Nguyên tử & Tích hợp Mềm
 Mục tiêu: Hoàn thiện công thức thưởng động có trần chống lạm phát, nhận thưởng 2 pha chống trùng và cầu nối Vault/PlaceholderAPI.
 
-- [ ] T03-01 · `DynamicRewardCalculator`
+- [x] T03-01 · `DynamicRewardCalculator`
   - Yêu cầu liên quan — YC-05
   - Phụ thuộc — T02-02
   - Ước tính — 1–2 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — Nhân hệ số độ khó, streak, booster quyền, diminishing returns và giới hạn `max-total-multiplier`
   - Nghiệm thu — Giá trị trả về khớp công thức ở mọi ngưỡng biên và không vượt trần
   - Kiểm tra — KT-14
 
-- [ ] T03-02 · `RewardClaimService`, `BukkitRewardExecutor` và Đối soát `CLAIMING`
+- [x] T03-02 · `RewardClaimService`, `BukkitRewardExecutor` và Đối soát `CLAIMING`
   - Yêu cầu liên quan — YC-08, PC-02, PC-05
   - Phụ thuộc — T01-03, T03-01
   - Ước tính — 3–4 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — Giao dịch 2 pha `COMPLETED -> CLAIMING -> CLAIMED`, `reward_ledger`, in-flight lock, sanitize command, full-inventory policy, `reconcileStuckClaims`
   - Nghiệm thu — Double-claim đa luồng chỉ trả thưởng 1 lần; crash giữa chừng giữ `CLAIMING` chờ đối soát; chặn tên người chơi chứa ký tự tiêm lệnh
   - Kiểm tra — KT-15, KT-16
 
-- [ ] T03-03 · Cầu nối Soft-depend Vault & PlaceholderAPI
+- [x] T03-03 · Cầu nối Soft-depend Vault & PlaceholderAPI
   - Yêu cầu liên quan — YC-13
   - Phụ thuộc — T03-02
   - Ước tính — 1–2 giờ
-  - Trạng thái — Chờ
+  - Trạng thái — Đạt
   - Phạm vi — `EconomyBridge`, `VaultEconomyBridge`, `NoOpEconomyBridge`, `PlaceholderApiHook` (7 placeholder)
   - Nghiệm thu — Chạy sạch lỗi khi thiếu Vault/PAPI; phân giải đúng đủ 7 placeholder khi có dữ liệu
   - Kiểm tra — KT-17
