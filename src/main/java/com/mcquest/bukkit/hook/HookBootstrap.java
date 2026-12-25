@@ -11,15 +11,22 @@ public final class HookBootstrap {
     }
 
     public static EconomyBridge initEconomy(McQuestPlugin plugin) {
+        String defaultSuffix = NoOpEconomyBridge.defaultSuffixForLanguage(
+                plugin.ecoConfig() != null ? plugin.ecoConfig().language() : "vi"
+        );
         if (Bukkit.getServer() == null || !Bukkit.getPluginManager().isPluginEnabled("Vault")) {
-            return new NoOpEconomyBridge();
+            return new NoOpEconomyBridge(defaultSuffix);
         }
         try {
             Class<?> vaultClass = Class.forName("com.mcquest.bukkit.hook.VaultEconomyBridge");
-            return (EconomyBridge) vaultClass.getMethod("createIfPresent").invoke(null);
+            EconomyBridge bridge = (EconomyBridge) vaultClass.getMethod("createIfPresent").invoke(null);
+            if (bridge instanceof NoOpEconomyBridge noOp) {
+                noOp.setCurrencySuffix(defaultSuffix);
+            }
+            return bridge;
         } catch (Throwable ex) {
             plugin.getLogger().warning("Vault detected but failed to hook Economy: " + ex.getMessage());
-            return new NoOpEconomyBridge();
+            return new NoOpEconomyBridge(defaultSuffix);
         }
     }
 

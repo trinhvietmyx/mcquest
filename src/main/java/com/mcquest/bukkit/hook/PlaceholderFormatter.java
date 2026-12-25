@@ -7,21 +7,34 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Pure formatter for all 7 MCQuest PlaceholderAPI identifiers.
+ * Pure formatter for all MCQuest PlaceholderAPI identifiers.
  */
 public final class PlaceholderFormatter {
     private PlaceholderFormatter() {
     }
 
     public static String resolve(String identifier, PlayerSession session, double currentMultiplier) {
+        return resolve(identifier, session, currentMultiplier, "", "");
+    }
+
+    public static String resolve(
+            String identifier,
+            PlayerSession session,
+            double currentMultiplier,
+            String dailyResetText,
+            String weeklyResetText
+    ) {
         if (identifier == null) {
             return "";
         }
         String key = identifier.trim().toLowerCase(Locale.ROOT);
         if (session == null) {
             return switch (key) {
-                case "daily_done", "daily_total", "weekly_done", "weekly_total", "streak", "unclaimed" -> "0";
+                case "daily_done", "daily_total", "weekly_done", "weekly_total",
+                        "streak", "best_streak", "total_completed", "unclaimed" -> "0";
                 case "multiplier" -> "1.00";
+                case "daily_reset" -> dailyResetText == null ? "" : dailyResetText;
+                case "weekly_reset" -> weeklyResetText == null ? "" : weeklyResetText;
                 default -> null;
             };
         }
@@ -31,8 +44,12 @@ public final class PlaceholderFormatter {
             case "weekly_done" -> String.valueOf(countDone(session.weeklyQuests()));
             case "weekly_total" -> String.valueOf(session.weeklyQuests().size());
             case "streak" -> String.valueOf(session.profile().streakCount());
+            case "best_streak" -> String.valueOf(session.profile().bestStreak());
+            case "total_completed" -> String.valueOf(session.profile().totalCompleted());
             case "multiplier" -> String.format(Locale.US, "%.2f", currentMultiplier);
             case "unclaimed" -> String.valueOf(session.countUnclaimed());
+            case "daily_reset" -> dailyResetText == null ? "" : dailyResetText;
+            case "weekly_reset" -> weeklyResetText == null ? "" : weeklyResetText;
             default -> null;
         };
     }

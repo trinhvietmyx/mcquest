@@ -3,6 +3,7 @@ package com.mcquest.service;
 import com.mcquest.config.McQuestConfig;
 import com.mcquest.config.QuestPoolConfig;
 import com.mcquest.model.PlayerCycleState;
+import com.mcquest.model.PlayerPreferences;
 import com.mcquest.model.PlayerProfile;
 import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Coordinates in-memory player quest sessions and asynchronous SQLite persistence.
@@ -29,6 +31,8 @@ public final class PlayerSessionManager {
     private volatile CycleClock cycleClock;
     private final Map<UUID, PlayerSession> sessions = new ConcurrentHashMap<>();
     private final Set<UUID> loadingPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, Long> sessionGenerations = new ConcurrentHashMap<>();
+    private final AtomicLong generationSeq = new AtomicLong();
 
     public PlayerSessionManager(
             DatabaseManager databaseManager,
@@ -76,9 +80,12 @@ public final class PlayerSessionManager {
             QuestPoolConfig pool,
             Instant now
     ) {
+        long gen = generationSeq.incrementAndGet();
+        sessionGenerations.put(playerUuid, gen);
         loadingPlayers.add(playerUuid);
         return databaseManager.supplyAsync(() -> {
             PlayerProfile profile = repository.loadOrCreateProfile(playerUuid, playerName, now);
+            PlayerPreferences preferences = repository.loadOrCreatePreferences(playerUuid, now);
             String dailyKey = cycleClock.dailyCycleKey(now);
             String weeklyKey = cycleClock.weeklyCycleKey(now);
             List<PlayerQuest> daily = assignmentService.ensureCycleAssigned(playerUuid, QuestCycleType.DAILY, config, pool, now);
@@ -90,9 +97,23 @@ public final class PlayerSessionManager {
             PlayerSession session = new PlayerSession(
                     playerUuid, profile, dailyKey, weeklyKey, daily, weekly, dailyState, weeklyState
             );
-            sessions.put(playerUuid, session);
-            return new LoadedSessionInfo(session, stuckClaims.size());
-        }).whenComplete((res, err) -> loadingPlayers.remove(playerUuid));
+            // Guard against overwriting or re-inserting if player quit or a newer load started while DB ran
+            if (Objects.equals(sessionGenerations.get(playerUuid), gen)) {
+                sessions.put(playerUuid, session);
+            }
+            return new LoadedSessionInfo(session, preferences, stuckClaims.size());
+        }).whenComplete((res, err) -> {
+            if (Objects.equals(sessionGenerations.get(playerUuid), gen)) {
+                loadingPlayers.remove(playerUuid);
+            }
+        });
+    }
+
+    public CompletableFuture<Void> savePreferencesAsync(PlayerPreferences preferences) {
+        if (preferences == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return databaseManager.runAsync(() -> repository.savePreferences(preferences));
     }
 
     public Optional<PlayerSession> get(UUID playerUuid) {
@@ -104,10 +125,14 @@ public final class PlayerSessionManager {
     }
 
     public void remove(UUID playerUuid) {
+        sessionGenerations.remove(playerUuid);
+        loadingPlayers.remove(playerUuid);
         sessions.remove(playerUuid);
     }
 
     public void clearAll() {
+        sessionGenerations.clear();
+        loadingPlayers.clear();
         sessions.clear();
     }
 
@@ -145,6 +170,6 @@ public final class PlayerSessionManager {
         });
     }
 
-    public record LoadedSessionInfo(PlayerSession session, int stuckClaimCount) {
+    public record LoadedSessionInfo(PlayerSession session, PlayerPreferences preferences, int stuckClaimCount) {
     }
 }

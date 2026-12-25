@@ -21,8 +21,8 @@
 **MCQuest** là gì?
 
 * Là plugin nhiệm vụ hằng ngày, hằng tuần và phần thưởng động dành cho server Minecraft Survival chạy **Paper 1.21+**.
-* Có giao diện **Chest GUI 54 slot đa màn hình** tiếng Việt (`OVERVIEW`, `STREAK_ROADMAP`, `MULTIPLIER_BREAKDOWN`, `CONFIRM_REROLL`) kèm **BossBar**, **Title** và **Sound** phản hồi.
-* Theo dõi **7 loại mục tiêu Survival** (`BREAK_BLOCK`, `PLACE_BLOCK`, `KILL_MOB`, `FISH_ITEM`, `CRAFT_ITEM`, `HARVEST_CROP`, `PLAYTIME_MINUTES`) có chống gian lận đặt-rồi-đào, cây chưa chín, quái Spawner và shift-click craft.
+* Có giao diện **Chest GUI 54 slot đa màn hình** tiếng Việt/Anh (`OVERVIEW`, `STREAK_ROADMAP`, `MULTIPLIER_BREAKDOWN`, `LEADERBOARD`, `CONFIRM_REROLL`) kèm **BossBar**, **Title**, **Sound** phản hồi và nút bật/tắt HUD lưu bền vững qua SQLite.
+* Theo dõi **10 loại mục tiêu Survival** (`BREAK_BLOCK`, `PLACE_BLOCK`, `KILL_MOB`, `FISH_ITEM`, `CRAFT_ITEM`, `HARVEST_CROP`, `PLAYTIME_MINUTES`, `SMELT_ITEM`, `BREED_MOB`, `TAME_MOB`) có chống gian lận đặt-rồi-đào, piston tracking, cây chưa chín, quái Spawner/Trial Spawner, AFK playtime và shift-click craft.
 * Áp dụng **phần thưởng động** có trần chống lạm phát và giao dịch **nhận thưởng 2 pha** chống trùng thưởng, lưu trữ bất đồng bộ bằng **SQLite WAL** ngoài main tick.
 * Tương thích mềm với **Vault** và **PlaceholderAPI** (`%mcquest_*%`), đồng thời mở sẵn Public API/SPI tại `com.mcquest.api` để mở rộng.
 
@@ -30,10 +30,10 @@
 
 ## Tải xuống & Cài đặt
 
-Tải gói `MCQuest-0.3.0.jar` tại mục **[Releases](https://github.com/trinhvietmyx/mcquest/releases)** (hoặc tự biên dịch ở phần bên dưới).
+Tải gói `MCQuest-0.4.0.jar` tại mục **[Releases](https://github.com/trinhvietmyx/mcquest/releases)** (hoặc tự biên dịch ở phần bên dưới).
 
 1. Yêu cầu **Paper `1.21.x`** và **Java 21 LTS** (*tùy chọn:* `Vault`, `PlaceholderAPI`).
-2. Chép `MCQuest-0.3.0.jar` vào thư mục `plugins/` và khởi động server để tự sinh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `mcquest.db`.
+2. Chép `MCQuest-0.4.0.jar` vào thư mục `plugins/` và khởi động server để tự sinh `config.yml`, `quests.yml`, `messages_vi.yml`, `messages_en.yml` và `mcquest.db`.
 3. Chỉnh sửa cấu hình theo kinh tế server và chạy `/mcqadmin reload`.
 
 ## Tài liệu
@@ -44,7 +44,7 @@ Toàn bộ hướng dẫn chi tiết được tổ chức gọn trong thư mục
 * **[Đặc tả & Giao diện](docs/REQUIREMENTS.md)** — toàn bộ yêu cầu `YC-01..YC-14`, `PC-01..PC-06` và bố cục 4 màn hình Chest GUI.
 * **[Kiến trúc & API](docs/ARCHITECTURE.md)** — phân lớp, threading model, lược đồ SQLite v1 và ranh giới `com.mcquest.api`.
 * **[Kiểm thử](docs/TESTING.md)** — chiến lược và bằng chứng kiểm thử (`KT-01..KT-27`) trên Paper `1.21.11-132`.
-* **[Changelog](CHANGELOG.md)** — lịch sử thay đổi theo chuẩn SemVer (`0.1.0` → `0.3.0`).
+* **[Changelog](CHANGELOG.md)** — lịch sử thay đổi theo chuẩn SemVer (`0.1.0` → `0.4.0`).
 
 ## Biên dịch từ mã nguồn
 

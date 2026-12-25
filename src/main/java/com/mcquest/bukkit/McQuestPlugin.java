@@ -14,6 +14,7 @@ import com.mcquest.bukkit.gui.QuestMenuListener;
 import com.mcquest.bukkit.gui.QuestMenuView;
 import com.mcquest.bukkit.hook.EconomyBridge;
 import com.mcquest.bukkit.hook.HookBootstrap;
+import com.mcquest.bukkit.hook.NoOpEconomyBridge;
 import com.mcquest.bukkit.hud.QuestFeedbackService;
 import com.mcquest.bukkit.listener.PlayerSessionListener;
 import com.mcquest.bukkit.listener.PlaytimeTrackerTask;
@@ -25,11 +26,13 @@ import com.mcquest.config.McQuestConfig;
 import com.mcquest.config.MessageService;
 import com.mcquest.config.QuestPoolConfig;
 import com.mcquest.model.ComputedReward;
+import com.mcquest.model.LeaderboardEntry;
 import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
 import com.mcquest.model.QuestDefinition;
 import com.mcquest.model.QuestStatus;
 import com.mcquest.model.RewardLedgerEntry;
+import com.mcquest.storage.QuestRepository;
 import com.mcquest.service.AfkActivityTracker;
 import com.mcquest.service.CycleClock;
 import com.mcquest.service.DynamicRewardCalculator;
@@ -89,6 +92,9 @@ public class McQuestPlugin extends JavaPlugin {
     private QuestMenuGui menuGui;
     private McQuestApiImpl apiImpl;
     private BukkitTask playtimeTask;
+    private volatile CachedLeaderboard cachedStreakTop = new CachedLeaderboard(0L, List.of());
+    private volatile CachedLeaderboard cachedCompletedTop = new CachedLeaderboard(0L, List.of());
+    private static final long LEADERBOARD_CACHE_TTL_MS = 30_000L;
 
     @Override
     public void onEnable() {
@@ -224,6 +230,9 @@ public class McQuestPlugin extends JavaPlugin {
             if (this.placedBlockTracker != null) {
                 this.placedBlockTracker.setMaxEntries(ecoConfig.placedBlockCacheLimit());
             }
+            if (this.economyBridge instanceof NoOpEconomyBridge noOp) {
+                noOp.setCurrencySuffix(NoOpEconomyBridge.defaultSuffixForLanguage(ecoConfig.language()));
+            }
             startPlaytimeTask();
 
             if (this.sessionManager != null) {
@@ -270,6 +279,67 @@ public class McQuestPlugin extends JavaPlugin {
             return;
         }
         menuGui.open(player, session, view, filterMode);
+    }
+
+    public void openLeaderboardMenu(Player player, QuestRepository.LeaderboardMetric metric, QuestFilterMode filterMode) {
+        QuestRepository.LeaderboardMetric targetMetric = metric == null ? QuestRepository.LeaderboardMetric.STREAK : metric;
+        fetchLeaderboardAsync(targetMetric, 10)
+                .thenAccept(entries -> runOnMainThread(() -> {
+                    if (!player.isOnline()) {
+                        return;
+                    }
+                    sessionManager.get(player.getUniqueId()).ifPresent(session ->
+                            menuGui.open(player, session, QuestMenuView.LEADERBOARD, filterMode, targetMetric, entries));
+                }))
+                .exceptionally(ex -> {
+                    getLogger().warning("Failed to load leaderboard for " + player.getName() + ": " + ex.getMessage());
+                    return null;
+                });
+    }
+
+    public CompletableFuture<List<LeaderboardEntry>> fetchLeaderboardAsync(QuestRepository.LeaderboardMetric metric, int limit) {
+        QuestRepository.LeaderboardMetric targetMetric = metric == null ? QuestRepository.LeaderboardMetric.STREAK : metric;
+        long nowMs = System.currentTimeMillis();
+        CachedLeaderboard cached = targetMetric == QuestRepository.LeaderboardMetric.COMPLETED
+                ? cachedCompletedTop
+                : cachedStreakTop;
+        if (cached.entries().size() >= Math.min(limit, 10) && !cached.entries().isEmpty()
+                && (nowMs - cached.loadedAtMs()) < LEADERBOARD_CACHE_TTL_MS) {
+            return CompletableFuture.completedFuture(cached.entries().subList(0, Math.min(limit, cached.entries().size())));
+        }
+        return databaseManager.supplyAsync(() -> {
+            List<LeaderboardEntry> loaded = repository.findTopPlayers(targetMetric, Math.max(10, limit));
+            CachedLeaderboard updated = new CachedLeaderboard(System.currentTimeMillis(), loaded);
+            if (targetMetric == QuestRepository.LeaderboardMetric.COMPLETED) {
+                cachedCompletedTop = updated;
+            } else {
+                cachedStreakTop = updated;
+            }
+            return loaded.subList(0, Math.min(limit, loaded.size()));
+        });
+    }
+
+    public boolean toggleSoundPreference(UUID uuid) {
+        boolean enabled = feedbackService.toggleSound(uuid);
+        sessionManager.savePreferencesAsync(feedbackService.snapshotPreferences(uuid))
+                .exceptionally(ex -> {
+                    getLogger().warning("Failed to persist sound preference for " + uuid + ": " + ex.getMessage());
+                    return null;
+                });
+        return enabled;
+    }
+
+    public boolean toggleBossbarPreference(UUID uuid) {
+        boolean enabled = feedbackService.toggleBossbar(uuid);
+        sessionManager.savePreferencesAsync(feedbackService.snapshotPreferences(uuid))
+                .exceptionally(ex -> {
+                    getLogger().warning("Failed to persist bossbar preference for " + uuid + ": " + ex.getMessage());
+                    return null;
+                });
+        return enabled;
+    }
+
+    private record CachedLeaderboard(long loadedAtMs, List<LeaderboardEntry> entries) {
     }
 
     public CompletableFuture<Boolean> claimQuestByRowIdAsync(Player player, long questRowId) {
@@ -539,15 +609,21 @@ public class McQuestPlugin extends JavaPlugin {
             boolean ok = "mark-delivered".equals(action)
                     ? claimService.reconcileMarkDelivered(token, now)
                     : claimService.reconcileRetry(token, now);
-            if (ok && entry.isPresent()) {
-                UUID uuid = entry.get().playerUuid();
-                Player online = Bukkit.getServer() != null ? Bukkit.getPlayer(uuid) : null;
-                if (online != null) {
-                    sessionManager.loadAsync(uuid, online.getName(), ecoConfig, questPool, now);
-                }
+            return new ReconcileStep(ok, entry.map(RewardLedgerEntry::playerUuid).orElse(null));
+        }).thenCompose(step -> {
+            if (!step.ok() || step.playerUuid() == null) {
+                return CompletableFuture.completedFuture(step.ok());
             }
-            return ok;
+            Player online = Bukkit.getServer() != null ? Bukkit.getPlayer(step.playerUuid()) : null;
+            if (online == null) {
+                return CompletableFuture.completedFuture(true);
+            }
+            return sessionManager.loadAsync(step.playerUuid(), online.getName(), ecoConfig, questPool, now)
+                    .thenApply(ignored -> true);
         });
+    }
+
+    private record ReconcileStep(boolean ok, UUID playerUuid) {
     }
 
     public int handleObjectiveProgress(Player player, ObjectiveType type, String customKey, String targetKey, int amount) {
@@ -560,6 +636,14 @@ public class McQuestPlugin extends JavaPlugin {
         }
         Instant now = Instant.now();
         PlayerSession session = sessionOpt.get();
+        if (sessionManager.needsCycleRollover(session, now)) {
+            sessionManager.refreshIfCycleChangedAsync(player.getUniqueId(), player.getName(), ecoConfig, questPool, now)
+                    .exceptionally(ex -> {
+                        getLogger().warning("Failed to rollover quest cycle for " + player.getName() + ": " + ex.getMessage());
+                        return false;
+                    });
+            return 0;
+        }
 
         QuestProgressService.ProgressBatchResult batch = progressService.applyProgress(
                 session,

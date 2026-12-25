@@ -139,11 +139,14 @@ public final class DatabaseManager implements AutoCloseable {
         return deleted;
     }
 
+    private static final byte[] SQLITE_MAGIC = "SQLite format 3\0".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
     public void restoreFrom(Path source) throws SQLException, IOException {
         Objects.requireNonNull(source, "source");
         if (!Files.exists(source)) {
             throw new IOException("Backup file does not exist: " + source);
         }
+        validateSqliteHeader(source);
         synchronized (this) {
             if (connection != null && !connection.isClosed()) {
                 connection.close();
@@ -153,6 +156,19 @@ public final class DatabaseManager implements AutoCloseable {
             Files.deleteIfExists(Path.of(dbPath + "-shm"));
             Files.copy(source, dbPath, StandardCopyOption.REPLACE_EXISTING);
             openAndMigrate();
+        }
+    }
+
+    private static void validateSqliteHeader(Path source) throws IOException {
+        if (Files.size(source) < SQLITE_MAGIC.length) {
+            throw new IOException("Backup file is too small to be a valid SQLite database: " + source);
+        }
+        byte[] header = new byte[SQLITE_MAGIC.length];
+        try (var in = Files.newInputStream(source)) {
+            int read = in.readNBytes(header, 0, header.length);
+            if (read != SQLITE_MAGIC.length || !java.util.Arrays.equals(header, SQLITE_MAGIC)) {
+                throw new IOException("Backup file does not have a valid SQLite header: " + source);
+            }
         }
     }
 

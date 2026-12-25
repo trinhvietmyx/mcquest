@@ -2,7 +2,9 @@ package com.mcquest.bukkit.hud;
 
 import com.mcquest.bukkit.McQuestPlugin;
 import com.mcquest.config.McQuestConfig;
+import com.mcquest.model.PlayerPreferences;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -57,6 +59,31 @@ public final class QuestFeedbackService {
         mutedBossbars.add(uuid);
         clearPlayer(uuid);
         return false;
+    }
+
+    /**
+     * Applies loaded persistent preferences into memory for an online player.
+     */
+    public void applyPreferences(PlayerPreferences preferences) {
+        if (preferences == null) {
+            return;
+        }
+        UUID uuid = preferences.playerUuid();
+        if (preferences.soundEnabled()) {
+            mutedSounds.remove(uuid);
+        } else {
+            mutedSounds.add(uuid);
+        }
+        if (preferences.bossbarEnabled()) {
+            mutedBossbars.remove(uuid);
+        } else {
+            mutedBossbars.add(uuid);
+            clearPlayer(uuid);
+        }
+    }
+
+    public PlayerPreferences snapshotPreferences(UUID uuid) {
+        return new PlayerPreferences(uuid, isSoundEnabledFor(uuid), isBossbarEnabledFor(uuid), Instant.now());
     }
 
     public boolean isSoundEnabledFor(UUID uuid) {
@@ -127,8 +154,9 @@ public final class QuestFeedbackService {
                         ? "<gradient:#10b981:#f59e0b><bold>✦ COMPLETED ✦</bold></gradient>"
                         : "<gradient:#10b981:#f59e0b><bold>✦ HOÀN THÀNH ✦</bold></gradient>");
                 Component subtitle = plugin.messageService().parseRich(en
-                        ? "<yellow>" + questName + "</yellow> <dark_gray>·</dark_gray> <gray>Run <green>/quest</green> to claim</gray>"
-                        : "<yellow>" + questName + "</yellow> <dark_gray>·</dark_gray> <gray>Gõ <green>/quest</green> nhận thưởng</gray>");
+                        ? "<yellow><quest></yellow> <dark_gray>·</dark_gray> <gray>Run <green>/quest</green> to claim</gray>"
+                        : "<yellow><quest></yellow> <dark_gray>·</dark_gray> <gray>Gõ <green>/quest</green> nhận thưởng</gray>",
+                        Map.of("quest", questName));
                 player.showTitle(Title.title(
                         title,
                         subtitle,
@@ -163,10 +191,10 @@ public final class QuestFeedbackService {
 
         String label = completedNow
                 ? (en
-                        ? "<green><bold>✔ " + questName + "</bold></green> <dark_gray>·</dark_gray> <gold>Ready to claim!</gold>"
-                        : "<green><bold>✔ " + questName + "</bold></green> <dark_gray>·</dark_gray> <gold>Sẵn sàng nhận thưởng!</gold>")
-                : "<gradient:#34d399:#fbbf24>" + questName + "</gradient> <dark_gray>┃</dark_gray> <white>" + progress + "/" + target + "</white> <gray>(" + pct + "%)</gray>";
-        Component name = plugin.messageService().parseRich(label);
+                        ? "<green><bold>✔ <quest></bold></green> <dark_gray>·</dark_gray> <gold>Ready to claim!</gold>"
+                        : "<green><bold>✔ <quest></bold></green> <dark_gray>·</dark_gray> <gold>Sẵn sàng nhận thưởng!</gold>")
+                : "<gradient:#34d399:#fbbf24><quest></gradient> <dark_gray>┃</dark_gray> <white>" + progress + "/" + target + "</white> <gray>(" + pct + "%)</gray>";
+        Component name = plugin.messageService().parseRich(label, Map.of("quest", questName));
 
         ActiveBossBar existing = activeBars.get(uuid);
         if (existing != null) {

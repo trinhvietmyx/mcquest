@@ -1,5 +1,6 @@
 package com.mcquest.bukkit.gui;
 
+import com.mcquest.storage.QuestRepository;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -10,17 +11,18 @@ import org.bukkit.inventory.InventoryHolder;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Custom InventoryHolder tagging MCQuest GUI screens, active filter, and quest slot mappings.
+ * Custom InventoryHolder tagging MCQuest GUI screens, active filter, leaderboard metric, and quest slot mappings.
  */
 public final class QuestMenuHolder implements InventoryHolder {
     private final UUID playerUuid;
     private final QuestMenuView view;
     private final QuestFilterMode filterMode;
+    private final QuestRepository.LeaderboardMetric leaderboardMetric;
     private final Map<Integer, Long> slotToQuestRowId;
     private Inventory inventory;
 
     public QuestMenuHolder(UUID playerUuid, Map<Integer, Long> slotToQuestRowId) {
-        this(playerUuid, QuestMenuView.OVERVIEW, QuestFilterMode.ALL, slotToQuestRowId);
+        this(playerUuid, QuestMenuView.OVERVIEW, QuestFilterMode.ALL, QuestRepository.LeaderboardMetric.STREAK, slotToQuestRowId);
     }
 
     public QuestMenuHolder(
@@ -29,9 +31,20 @@ public final class QuestMenuHolder implements InventoryHolder {
             QuestFilterMode filterMode,
             Map<Integer, Long> slotToQuestRowId
     ) {
+        this(playerUuid, view, filterMode, QuestRepository.LeaderboardMetric.STREAK, slotToQuestRowId);
+    }
+
+    public QuestMenuHolder(
+            UUID playerUuid,
+            QuestMenuView view,
+            QuestFilterMode filterMode,
+            QuestRepository.LeaderboardMetric leaderboardMetric,
+            Map<Integer, Long> slotToQuestRowId
+    ) {
         this.playerUuid = playerUuid;
         this.view = view == null ? QuestMenuView.OVERVIEW : view;
         this.filterMode = filterMode == null ? QuestFilterMode.ALL : filterMode;
+        this.leaderboardMetric = leaderboardMetric == null ? QuestRepository.LeaderboardMetric.STREAK : leaderboardMetric;
         this.slotToQuestRowId = Collections.unmodifiableMap(new HashMap<>(slotToQuestRowId));
     }
 
@@ -45,6 +58,10 @@ public final class QuestMenuHolder implements InventoryHolder {
 
     public QuestFilterMode filterMode() {
         return filterMode;
+    }
+
+    public QuestRepository.LeaderboardMetric leaderboardMetric() {
+        return leaderboardMetric;
     }
 
     public OptionalLong questRowIdAt(int slot) {

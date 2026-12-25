@@ -26,6 +26,11 @@ class QuestIconResolverTest {
         assertEquals("POTATO", QuestIconResolver.resolveMaterialName(ObjectiveType.HARVEST_CROP, "POTATOES", QuestStatus.ACTIVE));
         assertEquals("SWEET_BERRIES", QuestIconResolver.resolveMaterialName(ObjectiveType.HARVEST_CROP, "SWEET_BERRY_BUSH", QuestStatus.ACTIVE));
         assertEquals("CLOCK", QuestIconResolver.resolveMaterialName(ObjectiveType.PLAYTIME_MINUTES, "ONLINE", QuestStatus.ACTIVE));
+        assertEquals("IRON_INGOT", QuestIconResolver.resolveMaterialName(ObjectiveType.SMELT_ITEM, "IRON_INGOT", QuestStatus.ACTIVE));
+        assertEquals("FURNACE", QuestIconResolver.resolveMaterialName(ObjectiveType.SMELT_ITEM, "ANY", QuestStatus.ACTIVE));
+        assertEquals("WHEAT", QuestIconResolver.resolveMaterialName(ObjectiveType.BREED_MOB, "COW", QuestStatus.ACTIVE));
+        assertEquals("BONE", QuestIconResolver.resolveMaterialName(ObjectiveType.TAME_MOB, "WOLF", QuestStatus.ACTIVE));
+        assertEquals("COD", QuestIconResolver.resolveMaterialName(ObjectiveType.TAME_MOB, "CAT", QuestStatus.ACTIVE));
         assertEquals("ENCHANTED_BOOK", QuestIconResolver.resolveMaterialName(ObjectiveType.CUSTOM, "BOSS", QuestStatus.ACTIVE));
 
         // Multi-target and #TAG mappings

@@ -280,6 +280,9 @@ public final class ConfigLoader {
                 errors.add(prefix + ".objective.type is required");
             } else {
                 objType = ObjectiveType.fromConfig(objTypeRaw);
+                if (objType == ObjectiveType.CUSTOM && !objTypeRaw.equalsIgnoreCase("CUSTOM")) {
+                    warnings.add(prefix + ".objective.type '" + objTypeRaw + "' treated as CUSTOM objective (verify spelling or register a custom ObjectiveHandler)");
+                }
             }
 
             List<String> targetList = qSec.getStringList("objective.targets");

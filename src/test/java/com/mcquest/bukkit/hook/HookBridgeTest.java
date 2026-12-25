@@ -19,15 +19,18 @@ class HookBridgeTest {
 
     @Test
     void noOpEconomyBridgeFallsBackCleanly() {
-        EconomyBridge bridge = new NoOpEconomyBridge();
+        NoOpEconomyBridge bridge = new NoOpEconomyBridge();
         assertFalse(bridge.isAvailable());
         assertEquals("None", bridge.providerName());
         assertFalse(bridge.deposit(UUID.randomUUID(), "Tester", 100.0));
         assertEquals("125.50 xu", bridge.formatMoney(125.5));
+
+        bridge.setCurrencySuffix(NoOpEconomyBridge.defaultSuffixForLanguage("en"));
+        assertEquals("125.50 coins", bridge.formatMoney(125.5));
     }
 
     @Test
-    void placeholderFormatterResolvesAllSevenPlaceholders() {
+    void placeholderFormatterResolvesAllPlaceholders() {
         UUID uuid = UUID.randomUUID();
         Instant now = Instant.parse("2026-12-19T02:00:00Z");
 
@@ -64,7 +67,11 @@ class HookBridgeTest {
         assertEquals("1", PlaceholderFormatter.resolve("weekly_done", session, 1.35));
         assertEquals("2", PlaceholderFormatter.resolve("weekly_total", session, 1.35));
         assertEquals("4", PlaceholderFormatter.resolve("streak", session, 1.35));
+        assertEquals("7", PlaceholderFormatter.resolve("best_streak", session, 1.35));
+        assertEquals("10", PlaceholderFormatter.resolve("total_completed", session, 1.35));
         assertEquals("1.35", PlaceholderFormatter.resolve("multiplier", session, 1.35));
         assertEquals("2", PlaceholderFormatter.resolve("unclaimed", session, 1.35));
+        assertEquals("3h 10m", PlaceholderFormatter.resolve("daily_reset", session, 1.35, "3h 10m", "2d 4h"));
+        assertEquals("2d 4h", PlaceholderFormatter.resolve("weekly_reset", session, 1.35, "3h 10m", "2d 4h"));
     }
 }

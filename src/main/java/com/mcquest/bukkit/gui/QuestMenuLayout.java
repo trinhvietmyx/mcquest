@@ -10,9 +10,12 @@ public final class QuestMenuLayout {
     public static final int CONFIRM_SIZE = 27;
 
     // OVERVIEW (54 slots)
+    public static final int SOUND_TOGGLE_SLOT = 1;
+    public static final int BOSSBAR_TOGGLE_SLOT = 2;
     public static final int STREAK_TAB_SLOT = 3;
     public static final int PROFILE_SLOT = 4;
     public static final int MULTIPLIER_TAB_SLOT = 5;
+    public static final int LEADERBOARD_TAB_SLOT = 6;
 
     public static final int DAILY_TAG_SLOT = 9;
     public static final int[] DAILY_SLOTS = {10, 11, 12, 13, 14, 15, 16};
@@ -35,6 +38,10 @@ public final class QuestMenuLayout {
     public static final int BOOST_CARD_SLOT = 23;
     public static final int ANTI_INFLATION_CARD_SLOT = 25;
     public static final int SUMMARY_BEACON_SLOT = 40;
+
+    // LEADERBOARD (54 slots)
+    public static final int[] LEADERBOARD_ENTRY_SLOTS = {10, 11, 12, 13, 14, 15, 16, 21, 22, 23};
+    public static final int LEADERBOARD_SORT_SLOT = 45;
 
     // Shared navigation
     public static final int BACK_SLOT = 49;

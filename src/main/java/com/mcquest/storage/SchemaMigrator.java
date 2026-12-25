@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  * Applies versioned SQLite schema migrations idempotently.
  */
 public final class SchemaMigrator {
-    private static final int LATEST_VERSION = 1;
+    private static final int[] MIGRATION_VERSIONS = {1, 2};
 
     public void migrate(Connection connection) throws SQLException {
         boolean previousAutoCommit = connection.getAutoCommit();
@@ -27,18 +27,20 @@ public final class SchemaMigrator {
         try {
             ensureMigrationsTable(connection);
             int currentVersion = currentVersion(connection);
-            if (currentVersion < 1) {
-                String sql = loadResource("/db/migration_v1.sql");
-                for (String stmtSql : splitStatements(sql)) {
-                    try (Statement st = connection.createStatement()) {
-                        st.execute(stmtSql);
+            for (int version : MIGRATION_VERSIONS) {
+                if (currentVersion < version) {
+                    String sql = loadResource("/db/migration_v" + version + ".sql");
+                    for (String stmtSql : splitStatements(sql)) {
+                        try (Statement st = connection.createStatement()) {
+                            st.execute(stmtSql);
+                        }
                     }
-                }
-                try (PreparedStatement ps = connection.prepareStatement(
-                        "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)")) {
-                    ps.setInt(1, LATEST_VERSION);
-                    ps.setString(2, Instant.now().toString());
-                    ps.executeUpdate();
+                    try (PreparedStatement ps = connection.prepareStatement(
+                            "INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)")) {
+                        ps.setInt(1, version);
+                        ps.setString(2, Instant.now().toString());
+                        ps.executeUpdate();
+                    }
                 }
             }
             connection.commit();

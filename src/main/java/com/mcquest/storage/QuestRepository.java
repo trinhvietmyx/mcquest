@@ -1,6 +1,8 @@
 package com.mcquest.storage;
 
+import com.mcquest.model.LeaderboardEntry;
 import com.mcquest.model.PlayerCycleState;
+import com.mcquest.model.PlayerPreferences;
 import com.mcquest.model.PlayerProfile;
 import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
@@ -22,6 +24,12 @@ public interface QuestRepository {
     Optional<PlayerProfile> findProfile(UUID playerUuid);
 
     void saveProfile(PlayerProfile profile);
+
+    PlayerPreferences loadOrCreatePreferences(UUID playerUuid, Instant now);
+
+    void savePreferences(PlayerPreferences preferences);
+
+    List<LeaderboardEntry> findTopPlayers(LeaderboardMetric metric, int limit);
 
     List<PlayerQuest> findQuests(UUID playerUuid, String cycleKey);
 
@@ -78,6 +86,11 @@ public interface QuestRepository {
     void backupTo(Path destination);
 
     void restoreFrom(Path source);
+
+    enum LeaderboardMetric {
+        STREAK,
+        COMPLETED
+    }
 
     enum ClaimStartStatus {
         STARTED,

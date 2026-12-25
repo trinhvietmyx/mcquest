@@ -11,12 +11,12 @@ softdepend:
 commands:
   quest:
     description: Mở giao diện nhiệm vụ MCQuest và thao tác nhận thưởng/đổi mới
-    usage: /quest [claim [id]|info|streak|reroll <daily|weekly>|toggle <sound|bossbar>]
+    usage: /quest [claim [id]|info|streak|top [streak|completed]|reroll <daily|weekly>|toggle <sound|bossbar>]
     aliases: [mcq, mcquest, nhiemvu]
     permission: mcquest.use
   mcqadmin:
     description: Lệnh quản trị MCQuest
-    usage: /mcqadmin <reload|reset|progress|debug|backup|reconcile>
+    usage: /mcqadmin <reload|reset|progress|debug|pool|backup|reconcile>
     aliases: [eqadmin]
     permission: mcquest.admin
 

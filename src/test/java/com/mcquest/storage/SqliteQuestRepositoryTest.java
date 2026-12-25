@@ -1,11 +1,14 @@
 package com.mcquest.storage;
 
 import com.mcquest.api.ObjectiveType;
+import com.mcquest.model.LeaderboardEntry;
+import com.mcquest.model.PlayerPreferences;
 import com.mcquest.model.PlayerProfile;
 import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
 import com.mcquest.model.QuestDifficulty;
 import com.mcquest.model.QuestStatus;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.ResultSet;
@@ -35,10 +38,65 @@ class SqliteQuestRepositoryTest {
                 assertEquals("wal", rs.getString(1).toLowerCase());
             }
             try (Statement st = db.connection().createStatement();
-                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM schema_migrations WHERE version = 1;")) {
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM schema_migrations WHERE version IN (1, 2);")) {
                 assertTrue(rs.next());
-                assertEquals(1, rs.getInt(1));
+                assertEquals(2, rs.getInt(1));
             }
+        }
+    }
+
+    @Test
+    void persistsPreferencesQueriesLeaderboardAndUpdatesClaimsOnReconcile(@TempDir Path dir) throws Exception {
+        Path dbFile = dir.resolve("mcquest.db");
+        Instant now = Instant.parse("2026-12-25T01:00:00Z");
+        UUID u1 = UUID.randomUUID();
+        UUID u2 = UUID.randomUUID();
+
+        try (DatabaseManager db = new DatabaseManager(dbFile)) {
+            db.initialize();
+            SqliteQuestRepository repo = new SqliteQuestRepository(db);
+
+            // Preferences round-trip
+            PlayerPreferences prefs = repo.loadOrCreatePreferences(u1, now);
+            assertTrue(prefs.soundEnabled());
+            assertTrue(prefs.bossbarEnabled());
+            repo.savePreferences(prefs.withSoundEnabled(false, now).withBossbarEnabled(false, now));
+            PlayerPreferences reloaded = repo.loadOrCreatePreferences(u1, now.plusSeconds(10));
+            assertFalse(reloaded.soundEnabled());
+            assertFalse(reloaded.bossbarEnabled());
+
+            // Leaderboard ordering (streak vs completed)
+            repo.saveProfile(new PlayerProfile(u1, "Alice", 5, 9, "daily:2026-12-24", 12, now));
+            repo.saveProfile(new PlayerProfile(u2, "Bob", 2, 4, "daily:2026-12-24", 30, now));
+            List<LeaderboardEntry> byStreak = repo.findTopPlayers(QuestRepository.LeaderboardMetric.STREAK, 10);
+            assertEquals(2, byStreak.size());
+            assertEquals("Alice", byStreak.get(0).playerName());
+            assertEquals(1, byStreak.get(0).rank());
+            List<LeaderboardEntry> byCompleted = repo.findTopPlayers(QuestRepository.LeaderboardMetric.COMPLETED, 10);
+            assertEquals("Bob", byCompleted.get(0).playerName());
+            assertEquals(1, byCompleted.get(0).rank());
+
+            // reconcileMarkDelivered increments claims_count
+            List<PlayerQuest> inserted = repo.insertQuests(List.of(new PlayerQuest(
+                    0L, u1, "daily:2026-12-25", QuestCycleType.DAILY,
+                    "daily_woodcutter", QuestDifficulty.EASY, ObjectiveType.BREAK_BLOCK,
+                    "OAK_LOG", 32, 32, QuestStatus.COMPLETED, null, now, now, null
+            )));
+            long rowId = inserted.get(0).id();
+            var started = repo.tryBeginClaim(rowId, u1, "Alice", "tok-rec-1", 100.0, "", "", now);
+            assertEquals(QuestRepository.ClaimStartStatus.STARTED, started.status());
+            assertTrue(repo.reconcileMarkDelivered("tok-rec-1", now.plusSeconds(5)));
+            assertEquals(1, repo.getOrCreateCycleState(u1, "daily:2026-12-25").claimsCount());
+        }
+    }
+
+    @Test
+    void rejectsInvalidBackupHeaderOnRestore(@TempDir Path dir) throws Exception {
+        Path dbFile = dir.resolve("mcquest.db");
+        Path badBackup = Files.writeString(dir.resolve("corrupt.db"), "not a sqlite database");
+        try (DatabaseManager db = new DatabaseManager(dbFile)) {
+            db.initialize();
+            assertThrows(IOException.class, () -> db.restoreFrom(badBackup));
         }
     }
 

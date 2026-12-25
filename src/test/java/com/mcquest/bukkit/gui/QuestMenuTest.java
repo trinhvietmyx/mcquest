@@ -15,9 +15,14 @@ class QuestMenuTest {
     void verifiesPremiumMultiViewLayoutAndProgressBars() {
         assertEquals(54, QuestMenuLayout.OVERVIEW_SIZE);
         assertEquals(27, QuestMenuLayout.CONFIRM_SIZE);
+        assertEquals(1, QuestMenuLayout.SOUND_TOGGLE_SLOT);
+        assertEquals(2, QuestMenuLayout.BOSSBAR_TOGGLE_SLOT);
         assertEquals(3, QuestMenuLayout.STREAK_TAB_SLOT);
         assertEquals(4, QuestMenuLayout.PROFILE_SLOT);
         assertEquals(5, QuestMenuLayout.MULTIPLIER_TAB_SLOT);
+        assertEquals(6, QuestMenuLayout.LEADERBOARD_TAB_SLOT);
+        assertEquals(10, QuestMenuLayout.LEADERBOARD_ENTRY_SLOTS.length);
+        assertEquals(45, QuestMenuLayout.LEADERBOARD_SORT_SLOT);
         assertEquals(7, QuestMenuLayout.DAILY_SLOTS.length);
         assertEquals(7, QuestMenuLayout.WEEKLY_SLOTS.length);
         assertEquals(7, QuestMenuLayout.STREAK_DAY_SLOTS.length);

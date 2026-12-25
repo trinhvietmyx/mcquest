@@ -3,6 +3,7 @@ package com.mcquest.bukkit.gui;
 import com.mcquest.bukkit.McQuestPlugin;
 import com.mcquest.config.McQuestConfig;
 import com.mcquest.config.MessageService;
+import com.mcquest.model.LeaderboardEntry;
 import com.mcquest.model.PlayerCycleState;
 import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
@@ -11,6 +12,8 @@ import com.mcquest.model.QuestDifficulty;
 import com.mcquest.model.QuestStatus;
 import com.mcquest.model.RewardItemSpec;
 import com.mcquest.service.PlayerSession;
+import com.mcquest.storage.QuestRepository;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,10 +48,22 @@ public final class QuestMenuGui {
     }
 
     public void open(Player player, PlayerSession session, QuestMenuView view, QuestFilterMode filterMode) {
+        open(player, session, view, filterMode, QuestRepository.LeaderboardMetric.STREAK, List.of());
+    }
+
+    public void open(
+            Player player,
+            PlayerSession session,
+            QuestMenuView view,
+            QuestFilterMode filterMode,
+            QuestRepository.LeaderboardMetric leaderboardMetric,
+            List<LeaderboardEntry> leaderboardEntries
+    ) {
         Inventory inv = switch (view) {
             case OVERVIEW -> buildOverview(player, session, filterMode == null ? QuestFilterMode.ALL : filterMode);
             case STREAK_ROADMAP -> buildStreakRoadmap(player, session, filterMode);
             case MULTIPLIER_BREAKDOWN -> buildMultiplierBreakdown(player, session, filterMode);
+            case LEADERBOARD -> buildLeaderboard(player, leaderboardMetric, leaderboardEntries, filterMode);
             case CONFIRM_REROLL_DAILY -> buildConfirmReroll(player, session, QuestCycleType.DAILY, filterMode);
             case CONFIRM_REROLL_WEEKLY -> buildConfirmReroll(player, session, QuestCycleType.WEEKLY, filterMode);
         };
@@ -82,12 +97,59 @@ public final class QuestMenuGui {
 
         fillBorder(inv, msg, Material.BLACK_STAINED_GLASS_PANE, Material.GRAY_STAINED_GLASS_PANE);
 
-        // Top decorative accent panes
+        // Top decorative accent panes & interactive toggles/tabs
         ItemStack limeAccent = pane(Material.LIME_STAINED_GLASS_PANE, msg);
-        inv.setItem(1, limeAccent);
-        inv.setItem(2, limeAccent);
-        inv.setItem(6, limeAccent);
         inv.setItem(7, limeAccent);
+
+        boolean soundOn = plugin.feedback().isSoundEnabledFor(player.getUniqueId());
+        inv.setItem(QuestMenuLayout.SOUND_TOGGLE_SLOT, item(
+                soundOn ? Material.NOTE_BLOCK : Material.GRAY_DYE,
+                en
+                        ? (soundOn ? "<#10b981><bold>♪ Sounds: ON</bold></#10b981>" : "<gray><bold>♪ Sounds: OFF</bold></gray>")
+                        : (soundOn ? "<#10b981><bold>♪ Âm Thanh: BẬT</bold></#10b981>" : "<gray><bold>♪ Âm Thanh: TẮT</bold></gray>"),
+                List.of(
+                        DIVIDER,
+                        en ? "<gray>Toggle quest sound effects." : "<gray>Bật/tắt âm thanh thông báo nhiệm vụ.",
+                        en ? "<gray>Saved automatically to your profile." : "<gray>Tự động lưu vào hồ sơ của bạn.",
+                        DIVIDER,
+                        en ? "<yellow>▸ Click to toggle</yellow>" : "<yellow>▸ Nhấn để chuyển đổi</yellow>"
+                ),
+                msg,
+                soundOn
+        ));
+
+        boolean barOn = plugin.feedback().isBossbarEnabledFor(player.getUniqueId());
+        inv.setItem(QuestMenuLayout.BOSSBAR_TOGGLE_SLOT, item(
+                barOn ? Material.ENDER_PEARL : Material.GRAY_DYE,
+                en
+                        ? (barOn ? "<#38bdf8><bold>▬ BossBar: ON</bold></#38bdf8>" : "<gray><bold>▬ BossBar: OFF</bold></gray>")
+                        : (barOn ? "<#38bdf8><bold>▬ BossBar: BẬT</bold></#38bdf8>" : "<gray><bold>▬ BossBar: TẮT</bold></gray>"),
+                List.of(
+                        DIVIDER,
+                        en ? "<gray>Toggle progress BossBar HUD." : "<gray>Bật/tắt thanh BossBar tiến độ.",
+                        en ? "<gray>Saved automatically to your profile." : "<gray>Tự động lưu vào hồ sơ của bạn.",
+                        DIVIDER,
+                        en ? "<yellow>▸ Click to toggle</yellow>" : "<yellow>▸ Nhấn để chuyển đổi</yellow>"
+                ),
+                msg,
+                barOn
+        ));
+
+        inv.setItem(QuestMenuLayout.LEADERBOARD_TAB_SLOT, item(
+                Material.GOLDEN_HELMET,
+                en
+                        ? "<gradient:#facc15:#f97316><bold>♛ Leaderboard</bold></gradient>"
+                        : "<gradient:#facc15:#f97316><bold>♛ Bảng Xếp Hạng</bold></gradient>",
+                List.of(
+                        DIVIDER,
+                        en ? "<gray>See the top players by streak" : "<gray>Xem Top 10 người chơi theo chuỗi",
+                        en ? "<gray>and total completed quests." : "<gray>ngày và tổng nhiệm vụ hoàn thành.",
+                        DIVIDER,
+                        en ? "<yellow>▸ Click to view Top 10</yellow>" : "<yellow>▸ Nhấn để xem Top 10</yellow>"
+                ),
+                msg,
+                true
+        ));
 
         double booster = plugin.rewardCalculator().resolvePermissionBooster(config, player::hasPermission);
         double baseMult = plugin.rewardCalculator().computeTotalMultiplier(
@@ -127,8 +189,8 @@ public final class QuestMenuGui {
         inv.setItem(QuestMenuLayout.PROFILE_SLOT, playerHead(
                 player,
                 en
-                        ? "<gradient:#10b981:#38bdf8><bold>✦ Profile · " + player.getName() + "</bold></gradient>"
-                        : "<gradient:#10b981:#38bdf8><bold>✦ Hồ Sơ · " + player.getName() + "</bold></gradient>",
+                        ? "<gradient:#10b981:#38bdf8><bold>✦ Profile · " + esc(player.getName()) + "</bold></gradient>"
+                        : "<gradient:#10b981:#38bdf8><bold>✦ Hồ Sơ · " + esc(player.getName()) + "</bold></gradient>",
                 List.of(
                         DIVIDER,
                         en
@@ -525,6 +587,114 @@ public final class QuestMenuGui {
         return inv;
     }
 
+    public Inventory buildLeaderboard(
+            Player player,
+            QuestRepository.LeaderboardMetric metric,
+            List<LeaderboardEntry> entries,
+            QuestFilterMode filterMode
+    ) {
+        McQuestConfig config = plugin.ecoConfig();
+        MessageService msg = plugin.messageService();
+        boolean en = "en".equalsIgnoreCase(config.language());
+        QuestRepository.LeaderboardMetric activeMetric = metric == null ? QuestRepository.LeaderboardMetric.STREAK : metric;
+        String metricLabel = activeMetric == QuestRepository.LeaderboardMetric.COMPLETED
+                ? (en ? "Total Completed" : "Tổng Hoàn Thành")
+                : (en ? "Streak" : "Chuỗi Ngày");
+
+        QuestMenuHolder holder = new QuestMenuHolder(
+                player.getUniqueId(),
+                QuestMenuView.LEADERBOARD,
+                filterMode,
+                activeMetric,
+                Map.of()
+        );
+        Inventory inv = Bukkit.createInventory(
+                holder,
+                QuestMenuLayout.OVERVIEW_SIZE,
+                msg.parseRich(en
+                        ? "<gradient:#facc15:#f97316><bold>♛ Leaderboard</bold></gradient> <dark_gray>┃</dark_gray> <gray>" + metricLabel + "</gray>"
+                        : "<gradient:#facc15:#f97316><bold>♛ Bảng Xếp Hạng</bold></gradient> <dark_gray>┃</dark_gray> <gray>" + metricLabel + "</gray>")
+        );
+        holder.bindInventory(inv);
+
+        fillBorder(inv, msg, Material.BLACK_STAINED_GLASS_PANE, Material.YELLOW_STAINED_GLASS_PANE);
+
+        inv.setItem(4, item(
+                Material.GOLDEN_HELMET,
+                en
+                        ? "<gradient:#facc15:#f97316><bold>Top 10 · " + metricLabel + "</bold></gradient>"
+                        : "<gradient:#facc15:#f97316><bold>Top 10 · " + metricLabel + "</bold></gradient>",
+                List.of(
+                        DIVIDER,
+                        en ? "<gray>Sorted by: <yellow>" + metricLabel + "</yellow>" : "<gray>Sắp xếp theo: <yellow>" + metricLabel + "</yellow>",
+                        en ? "<gray>Click the hopper below to switch." : "<gray>Nhấn biểu tượng phễu bên dưới để đổi.",
+                        DIVIDER
+                ),
+                msg,
+                true
+        ));
+
+        for (int i = 0; i < QuestMenuLayout.LEADERBOARD_ENTRY_SLOTS.length; i++) {
+            int slot = QuestMenuLayout.LEADERBOARD_ENTRY_SLOTS[i];
+            if (entries != null && i < entries.size()) {
+                LeaderboardEntry e = entries.get(i);
+                Material icon = switch (e.rank()) {
+                    case 1 -> Material.GOLD_BLOCK;
+                    case 2 -> Material.IRON_BLOCK;
+                    case 3 -> Material.COPPER_BLOCK;
+                    default -> Material.PAPER;
+                };
+                String rankColor = switch (e.rank()) {
+                    case 1 -> "<#facc15>";
+                    case 2 -> "<#e2e8f0>";
+                    case 3 -> "<#fb923c>";
+                    default -> "<#94a3b8>";
+                };
+                inv.setItem(slot, item(
+                        icon,
+                        rankColor + "<bold>#" + e.rank() + "</bold></" + rankColor.substring(1) + " <white>" + esc(e.playerName()) + "</white>",
+                        List.of(
+                                DIVIDER,
+                                (en ? "<gray>Streak: " : "<gray>Chuỗi ngày: ") + "<#facc15>" + e.streakCount() + "</#facc15> <dark_gray>(" + (en ? "Best: " : "Kỷ lục: ") + e.bestStreak() + ")</dark_gray>",
+                                (en ? "<gray>Total completed: " : "<gray>Tổng hoàn thành: ") + "<#10b981>" + e.totalCompleted() + "</#10b981>",
+                                DIVIDER
+                        ),
+                        msg,
+                        e.rank() <= 3
+                ));
+            } else {
+                inv.setItem(slot, item(
+                        Material.LIGHT_GRAY_STAINED_GLASS_PANE,
+                        en ? "<dark_gray>#" + (i + 1) + " · Empty</dark_gray>" : "<dark_gray>#" + (i + 1) + " · Trống</dark_gray>",
+                        List.of(),
+                        msg,
+                        false
+                ));
+            }
+        }
+
+        QuestRepository.LeaderboardMetric nextMetric = activeMetric == QuestRepository.LeaderboardMetric.STREAK
+                ? QuestRepository.LeaderboardMetric.COMPLETED
+                : QuestRepository.LeaderboardMetric.STREAK;
+        String nextLabel = nextMetric == QuestRepository.LeaderboardMetric.COMPLETED
+                ? (en ? "Total Completed" : "Tổng Hoàn Thành")
+                : (en ? "Streak" : "Chuỗi Ngày");
+        inv.setItem(QuestMenuLayout.LEADERBOARD_SORT_SLOT, item(
+                Material.HOPPER,
+                en ? "<yellow><bold>⛃ Sort: " + metricLabel + "</bold></yellow>" : "<yellow><bold>⛃ Xếp Theo: " + metricLabel + "</bold></yellow>",
+                List.of(
+                        DIVIDER,
+                        en ? "<gray>Click to switch to <white>" + nextLabel + "</white>" : "<gray>Nhấn để chuyển sang <white>" + nextLabel + "</white>",
+                        DIVIDER
+                ),
+                msg,
+                true
+        ));
+
+        inv.setItem(QuestMenuLayout.BACK_SLOT, backButton(msg, en));
+        return inv;
+    }
+
     public Inventory buildConfirmReroll(Player player, PlayerSession session, QuestCycleType cycleType, QuestFilterMode filterMode) {
         McQuestConfig config = plugin.ecoConfig();
         MessageService msg = plugin.messageService();
@@ -664,7 +834,7 @@ public final class QuestMenuGui {
         List<String> lore = new ArrayList<>();
         lore.add(DIVIDER);
         if (!desc.isEmpty()) {
-            lore.add("<gray>" + desc + "</gray>");
+            lore.add("<gray>" + esc(desc) + "</gray>");
         }
         lore.add((en ? "<gray>Difficulty: " : "<gray>Độ khó: ") + difficultyBadge(quest.difficulty(), en));
         String bar = QuestMenuLayout.progressBarRich(quest.progress(), quest.targetAmount(), 12);
@@ -680,23 +850,23 @@ public final class QuestMenuGui {
                         ? plugin.economyBridge().formatMoney(minEst)
                         : plugin.economyBridge().formatMoney(minEst) + " – " + plugin.economyBridge().formatMoney(maxEst);
                 lore.add((en ? "<gray>Dynamic reward (" : "<gray>Thưởng động (")
-                        + "<#38bdf8>x" + fmt2(mult) + "</#38bdf8>): <gold>" + moneyText + "</gold>");
+                        + "<#38bdf8>x" + fmt2(mult) + "</#38bdf8>): <gold>" + esc(moneyText) + "</gold>");
             }
             for (RewardItemSpec rItem : def.reward().items()) {
                 String itemLabel = rItem.displayName() != null
                         ? PlainTextComponentSerializer.plainText().serialize(msg.parseRich(rItem.displayName()))
                         : rItem.material();
-                lore.add("<dark_gray>  ▸</dark_gray> <white>" + rItem.amount() + "x " + itemLabel + "</white>");
+                lore.add("<dark_gray>  ▸</dark_gray> <white>" + rItem.amount() + "x " + esc(itemLabel) + "</white>");
             }
         }
         lore.add(DIVIDER);
         lore.add(statusLabel);
 
         String title = quest.status() == QuestStatus.COMPLETED
-                ? "<gradient:#10b981:#facc15><bold>✦ " + name + "</bold></gradient>"
+                ? "<gradient:#10b981:#facc15><bold>✦ " + esc(name) + "</bold></gradient>"
                 : (quest.status() == QuestStatus.CLAIMED
-                        ? "<gray><strikethrough>" + name + "</strikethrough></gray>"
-                        : "<#fde047><bold>" + name + "</bold></#fde047>");
+                        ? "<gray><strikethrough>" + esc(name) + "</strikethrough></gray>"
+                        : "<#fde047><bold>" + esc(name) + "</bold></#fde047>");
         return item(icon, title, lore, msg, glint);
     }
 
@@ -782,5 +952,9 @@ public final class QuestMenuGui {
 
     private static String formatPct(double ratio) {
         return Math.round(ratio * 100.0) + "%";
+    }
+
+    private static String esc(String plain) {
+        return plain == null ? "" : MiniMessage.miniMessage().escapeTags(plain);
     }
 }

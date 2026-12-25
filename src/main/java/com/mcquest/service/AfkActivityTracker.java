@@ -26,6 +26,11 @@ public final class AfkActivityTracker {
         });
     }
 
+    public static float angularDelta(float a, float b) {
+        float diff = Math.abs(a - b) % 360.0f;
+        return diff > 180.0f ? 360.0f - diff : diff;
+    }
+
     public void recordMovement(
             UUID playerUuid,
             String world,
@@ -47,8 +52,8 @@ public final class AfkActivityTracker {
                     || prev.blockX() != blockX
                     || prev.blockY() != blockY
                     || prev.blockZ() != blockZ;
-            boolean rotatedLook = Math.abs(yaw - prev.yaw()) >= MIN_LOOK_DELTA_DEGREES
-                    || Math.abs(pitch - prev.pitch()) >= MIN_LOOK_DELTA_DEGREES;
+            boolean rotatedLook = angularDelta(yaw, prev.yaw()) >= MIN_LOOK_DELTA_DEGREES
+                    || angularDelta(pitch, prev.pitch()) >= MIN_LOOK_DELTA_DEGREES;
             if (movedBlock || rotatedLook) {
                 return new ActivityState(world, blockX, blockY, blockZ, yaw, pitch, now);
             }

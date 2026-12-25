@@ -209,6 +209,32 @@ class ConfigLoaderTest {
         assertTrue(joined.contains("NOT_A_REAL_ITEM"));
     }
 
+    @Test
+    void warnsWhenUnknownObjectiveTypeFallsBackToCustom(@TempDir Path dir) throws IOException {
+        Path configPath = dir.resolve("config.yml");
+        Files.writeString(configPath, "language: en\n");
+        Path questsPath = dir.resolve("quests.yml");
+        Files.writeString(questsPath, """
+                quests:
+                  typo_quest:
+                    name: "Typo Quest"
+                    cycle: DAILY
+                    difficulty: EASY
+                    weight: 10
+                    objective:
+                      type: BREAK_BLCK
+                      target: "STONE"
+                      amount: 5
+                    reward:
+                      money-min: 10
+                      money-max: 10
+                """);
+
+        ConfigLoader.LoadedBundle bundle = new ConfigLoader().load(configPath, questsPath);
+        assertEquals(1, bundle.pool().size());
+        assertTrue(bundle.warnings().stream().anyMatch(w -> w.contains("BREAK_BLCK")));
+    }
+
     private Path copyResource(String resource, Path dest) throws IOException {
         try (InputStream in = getClass().getResourceAsStream(resource)) {
             assertNotNull(in, "Missing test resource " + resource);

@@ -11,6 +11,9 @@ public enum ObjectiveType {
     CRAFT_ITEM,
     HARVEST_CROP,
     PLAYTIME_MINUTES,
+    SMELT_ITEM,
+    BREED_MOB,
+    TAME_MOB,
     CUSTOM;
 
     /**

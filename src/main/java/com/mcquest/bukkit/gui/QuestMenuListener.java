@@ -1,7 +1,11 @@
 package com.mcquest.bukkit.gui;
 
 import com.mcquest.bukkit.McQuestPlugin;
+import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
+import com.mcquest.model.QuestDefinition;
+import com.mcquest.model.QuestStatus;
+import com.mcquest.storage.QuestRepository;
 import java.util.Map;
 import java.util.OptionalLong;
 import org.bukkit.Bukkit;
@@ -47,6 +51,18 @@ public final class QuestMenuListener implements Listener {
                     plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
                 }
             }
+            case LEADERBOARD -> {
+                if (slot == QuestMenuLayout.BACK_SLOT) {
+                    plugin.feedback().playTabSwitch(player);
+                    plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
+                } else if (slot == QuestMenuLayout.LEADERBOARD_SORT_SLOT) {
+                    QuestRepository.LeaderboardMetric next = holder.leaderboardMetric() == QuestRepository.LeaderboardMetric.STREAK
+                            ? QuestRepository.LeaderboardMetric.COMPLETED
+                            : QuestRepository.LeaderboardMetric.STREAK;
+                    plugin.feedback().playClick(player);
+                    plugin.openLeaderboardMenu(player, next, filter);
+                }
+            }
             case CONFIRM_REROLL_DAILY -> handleConfirmRerollClick(player, slot, QuestCycleType.DAILY, filter);
             case CONFIRM_REROLL_WEEKLY -> handleConfirmRerollClick(player, slot, QuestCycleType.WEEKLY, filter);
         }
@@ -56,6 +72,27 @@ public final class QuestMenuListener implements Listener {
         if (slot == QuestMenuLayout.CLOSE_SLOT) {
             plugin.feedback().playClose(player);
             player.closeInventory();
+            return;
+        }
+        if (slot == QuestMenuLayout.SOUND_TOGGLE_SLOT) {
+            boolean enabled = plugin.toggleSoundPreference(player.getUniqueId());
+            if (enabled) {
+                plugin.feedback().playClick(player);
+            }
+            player.sendMessage(plugin.messageService().format(enabled ? "toggle-sound-on" : "toggle-sound-off", Map.of()));
+            plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
+            return;
+        }
+        if (slot == QuestMenuLayout.BOSSBAR_TOGGLE_SLOT) {
+            boolean enabled = plugin.toggleBossbarPreference(player.getUniqueId());
+            plugin.feedback().playClick(player);
+            player.sendMessage(plugin.messageService().format(enabled ? "toggle-bossbar-on" : "toggle-bossbar-off", Map.of()));
+            plugin.openQuestMenu(player, QuestMenuView.OVERVIEW, filter);
+            return;
+        }
+        if (slot == QuestMenuLayout.LEADERBOARD_TAB_SLOT) {
+            plugin.feedback().playTabSwitch(player);
+            plugin.openLeaderboardMenu(player, QuestRepository.LeaderboardMetric.STREAK, filter);
             return;
         }
         if (slot == QuestMenuLayout.STREAK_TAB_SLOT) {
@@ -111,7 +148,29 @@ public final class QuestMenuListener implements Listener {
 
         OptionalLong rowId = holder.questRowIdAt(slot);
         if (rowId.isPresent()) {
-            plugin.claimQuestByRowIdAsync(player, rowId.getAsLong()).thenAccept(claimed -> Bukkit.getScheduler().runTask(plugin, () -> {
+            long targetRowId = rowId.getAsLong();
+            PlayerQuest clickedQuest = plugin.sessionManager().get(player.getUniqueId())
+                    .flatMap(s -> s.allCycleQuests().stream().filter(q -> q.id() == targetRowId).findFirst())
+                    .orElse(null);
+            if (clickedQuest != null && clickedQuest.status() == QuestStatus.ACTIVE) {
+                String qName = plugin.questPool().findById(clickedQuest.questId())
+                        .map(QuestDefinition::name).orElse(clickedQuest.questId());
+                plugin.feedback().playClick(player);
+                player.sendMessage(plugin.messageService().format("quest-still-active", Map.of(
+                        "name", qName,
+                        "progress", String.valueOf(clickedQuest.progress()),
+                        "target", String.valueOf(clickedQuest.targetAmount())
+                )));
+                return;
+            }
+            if (clickedQuest != null && clickedQuest.status() == QuestStatus.CLAIMED) {
+                String qName = plugin.questPool().findById(clickedQuest.questId())
+                        .map(QuestDefinition::name).orElse(clickedQuest.questId());
+                plugin.feedback().playClick(player);
+                player.sendMessage(plugin.messageService().format("quest-already-claimed", Map.of("name", qName)));
+                return;
+            }
+            plugin.claimQuestByRowIdAsync(player, targetRowId).thenAccept(claimed -> Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!player.isOnline()) {
                     return;
                 }

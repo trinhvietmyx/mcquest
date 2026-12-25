@@ -64,6 +64,24 @@ public final class QuestIconResolver {
                 default -> "GOLDEN_HOE";
             };
             case PLAYTIME_MINUTES -> "CLOCK";
+            case SMELT_ITEM -> switch (target) {
+                case "IRON_INGOT", "GOLD_INGOT", "COPPER_INGOT", "NETHERITE_SCRAP", "GLASS", "STONE", "CHARCOAL", "BRICK" -> target;
+                default -> "FURNACE";
+            };
+            case BREED_MOB -> switch (target) {
+                case "COW", "SHEEP" -> "WHEAT";
+                case "PIG" -> "CARROT";
+                case "CHICKEN" -> "WHEAT_SEEDS";
+                case "WOLF" -> "BONE";
+                default -> "GOLDEN_CARROT";
+            };
+            case TAME_MOB -> switch (target) {
+                case "WOLF" -> "BONE";
+                case "CAT", "OCELOT" -> "COD";
+                case "PARROT" -> "WHEAT_SEEDS";
+                case "HORSE", "DONKEY", "MULE", "LLAMA" -> "GOLDEN_APPLE";
+                default -> "LEAD";
+            };
             case CUSTOM -> "ENCHANTED_BOOK";
         };
     }

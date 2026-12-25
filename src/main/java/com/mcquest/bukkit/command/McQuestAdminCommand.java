@@ -1,10 +1,14 @@
 package com.mcquest.bukkit.command;
 
+import com.mcquest.api.ObjectiveType;
 import com.mcquest.bukkit.McQuestPlugin;
 import com.mcquest.model.PlayerQuest;
+import com.mcquest.model.QuestCycleType;
+import com.mcquest.model.QuestDefinition;
 import com.mcquest.model.RewardLedgerEntry;
 import com.mcquest.service.PlayerSession;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -36,7 +40,7 @@ public final class McQuestAdminCommand implements CommandExecutor, TabCompleter 
         }
         if (args.length == 0) {
             sender.sendMessage(plugin.messageService().format("admin-invalid-usage",
-                    Map.of("usage", "/mcqadmin <reload|reset|progress|debug|backup|reconcile>")));
+                    Map.of("usage", "/mcqadmin <reload|reset|progress|debug|pool|backup|reconcile>")));
             return true;
         }
 
@@ -134,6 +138,18 @@ public final class McQuestAdminCommand implements CommandExecutor, TabCompleter 
                 }
                 return true;
             }
+            case "pool" -> {
+                var pool = plugin.questPool();
+                int daily = pool.byCycle(QuestCycleType.DAILY).size();
+                int weekly = pool.byCycle(QuestCycleType.WEEKLY).size();
+                Map<ObjectiveType, Integer> byType = new EnumMap<>(ObjectiveType.class);
+                for (QuestDefinition def : pool.all().values()) {
+                    byType.merge(def.objective().type(), 1, Integer::sum);
+                }
+                sender.sendMessage("[MCQuest Pool] total=" + pool.size() + " daily=" + daily + " weekly=" + weekly
+                        + " types=" + byType);
+                return true;
+            }
             case "backup" -> {
                 plugin.backupDatabaseAsync().whenComplete((path, ex) -> Bukkit.getScheduler().runTask(plugin, () -> {
                     if (ex != null) {
@@ -157,7 +173,7 @@ public final class McQuestAdminCommand implements CommandExecutor, TabCompleter 
             }
             default -> {
                 sender.sendMessage(plugin.messageService().format("admin-invalid-usage",
-                        Map.of("usage", "/mcqadmin <reload|reset|progress|debug|backup|reconcile>")));
+                        Map.of("usage", "/mcqadmin <reload|reset|progress|debug|pool|backup|reconcile>")));
                 return true;
             }
         }
@@ -214,7 +230,7 @@ public final class McQuestAdminCommand implements CommandExecutor, TabCompleter 
             return List.of();
         }
         if (args.length == 1) {
-            return filterPrefix(List.of("reload", "reset", "progress", "debug", "backup", "reconcile"), args[0]);
+            return filterPrefix(List.of("reload", "reset", "progress", "debug", "pool", "backup", "reconcile"), args[0]);
         }
         if (args.length == 2) {
             String sub = args[0].toLowerCase(Locale.ROOT);

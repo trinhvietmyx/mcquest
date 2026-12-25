@@ -1,7 +1,9 @@
 package com.mcquest.storage;
 
 import com.mcquest.api.ObjectiveType;
+import com.mcquest.model.LeaderboardEntry;
 import com.mcquest.model.PlayerCycleState;
+import com.mcquest.model.PlayerPreferences;
 import com.mcquest.model.PlayerProfile;
 import com.mcquest.model.PlayerQuest;
 import com.mcquest.model.QuestCycleType;
@@ -77,6 +79,81 @@ public final class SqliteQuestRepository implements QuestRepository {
             saveProfileInternal(databaseManager.connection(), profile);
         } catch (SQLException ex) {
             throw new IllegalStateException("Failed to save profile " + profile.playerUuid(), ex);
+        }
+    }
+
+    @Override
+    public synchronized PlayerPreferences loadOrCreatePreferences(UUID playerUuid, Instant now) {
+        try {
+            Connection conn = databaseManager.connection();
+            try (PreparedStatement ps = conn.prepareStatement("""
+                    SELECT sound_enabled, bossbar_enabled, updated_at
+                    FROM player_preferences
+                    WHERE player_uuid = ?
+                    """)) {
+                ps.setString(1, playerUuid.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        return new PlayerPreferences(
+                                playerUuid,
+                                rs.getInt(1) != 0,
+                                rs.getInt(2) != 0,
+                                Instant.parse(rs.getString(3))
+                        );
+                    }
+                }
+            }
+            PlayerPreferences defaults = PlayerPreferences.defaults(playerUuid, now);
+            savePreferencesInternal(conn, defaults);
+            return defaults;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to load/create preferences for " + playerUuid, ex);
+        }
+    }
+
+    @Override
+    public synchronized void savePreferences(PlayerPreferences preferences) {
+        try {
+            savePreferencesInternal(databaseManager.connection(), preferences);
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to save preferences for " + preferences.playerUuid(), ex);
+        }
+    }
+
+    @Override
+    public synchronized List<LeaderboardEntry> findTopPlayers(LeaderboardMetric metric, int limit) {
+        int clamped = Math.max(1, Math.min(limit, 50));
+        String orderBy = metric == LeaderboardMetric.COMPLETED
+                ? "total_completed DESC, streak_count DESC, best_streak DESC, player_name ASC"
+                : "streak_count DESC, best_streak DESC, total_completed DESC, player_name ASC";
+        try {
+            Connection conn = databaseManager.connection();
+            try (PreparedStatement ps = conn.prepareStatement("""
+                    SELECT player_uuid, player_name, streak_count, best_streak, total_completed
+                    FROM player_profiles
+                    ORDER BY\s""" + orderBy + """
+
+                    LIMIT ?
+                    """)) {
+                ps.setInt(1, clamped);
+                try (ResultSet rs = ps.executeQuery()) {
+                    List<LeaderboardEntry> list = new ArrayList<>();
+                    int rank = 1;
+                    while (rs.next()) {
+                        list.add(new LeaderboardEntry(
+                                rank++,
+                                UUID.fromString(rs.getString(1)),
+                                rs.getString(2),
+                                rs.getInt(3),
+                                rs.getInt(4),
+                                rs.getInt(5)
+                        ));
+                    }
+                    return list;
+                }
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Failed to query leaderboard (" + metric + ")", ex);
         }
     }
 
@@ -619,6 +696,22 @@ public final class SqliteQuestRepository implements QuestRepository {
             boolean prev = conn.getAutoCommit();
             conn.setAutoCommit(false);
             try {
+                UUID playerUuid = null;
+                String cycleKey = null;
+                try (PreparedStatement select = conn.prepareStatement(
+                        "SELECT player_uuid, cycle_key FROM player_quests WHERE claim_token = ? AND status = 'CLAIMING'")) {
+                    select.setString(1, claimToken);
+                    try (ResultSet rs = select.executeQuery()) {
+                        if (rs.next()) {
+                            playerUuid = UUID.fromString(rs.getString(1));
+                            cycleKey = rs.getString(2);
+                        }
+                    }
+                }
+                if (playerUuid == null || cycleKey == null) {
+                    conn.rollback();
+                    return false;
+                }
                 int updatedRows;
                 try (PreparedStatement ps = conn.prepareStatement(
                         "UPDATE player_quests SET status = 'CLAIMED', claimed_at = ? WHERE claim_token = ? AND status = 'CLAIMING'")) {
@@ -634,6 +727,15 @@ public final class SqliteQuestRepository implements QuestRepository {
                         "UPDATE reward_ledger SET status = 'RECONCILED_DELIVERED', updated_at = ? WHERE claim_token = ?")) {
                     ps.setString(1, now.toString());
                     ps.setString(2, claimToken);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = conn.prepareStatement("""
+                        INSERT INTO player_cycle_state(player_uuid, cycle_key, rerolls_used, claims_count)
+                        VALUES (?, ?, 0, 1)
+                        ON CONFLICT(player_uuid, cycle_key) DO UPDATE SET claims_count = claims_count + 1
+                        """)) {
+                    ps.setString(1, playerUuid.toString());
+                    ps.setString(2, cycleKey);
                     ps.executeUpdate();
                 }
                 conn.commit();
@@ -749,6 +851,23 @@ public final class SqliteQuestRepository implements QuestRepository {
             ps.setString(5, profile.lastCompletedDailyCycle());
             ps.setInt(6, profile.totalCompleted());
             ps.setString(7, profile.updatedAt().toString());
+            ps.executeUpdate();
+        }
+    }
+
+    private void savePreferencesInternal(Connection conn, PlayerPreferences preferences) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                INSERT INTO player_preferences(player_uuid, sound_enabled, bossbar_enabled, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(player_uuid) DO UPDATE SET
+                    sound_enabled = excluded.sound_enabled,
+                    bossbar_enabled = excluded.bossbar_enabled,
+                    updated_at = excluded.updated_at
+                """)) {
+            ps.setString(1, preferences.playerUuid().toString());
+            ps.setInt(2, preferences.soundEnabled() ? 1 : 0);
+            ps.setInt(3, preferences.bossbarEnabled() ? 1 : 0);
+            ps.setString(4, preferences.updatedAt().toString());
             ps.executeUpdate();
         }
     }

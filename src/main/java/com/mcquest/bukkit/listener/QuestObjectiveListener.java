@@ -21,6 +21,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -30,8 +31,12 @@ import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityBreedEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityTameEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.FurnaceExtractEvent;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -209,6 +214,9 @@ public final class QuestObjectiveListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
+        if (event.getAction() == InventoryAction.NOTHING) {
+            return;
+        }
         markActive(player);
         if (isIgnoredGameMode(player)) {
             return;
@@ -219,6 +227,14 @@ public final class QuestObjectiveListener implements Listener {
         }
         if (result == null || result.getType().isAir()) {
             return;
+        }
+        if (!event.isShiftClick() && event.getAction().name().startsWith("PICKUP_")) {
+            ItemStack cursor = event.getCursor();
+            if (cursor != null && !cursor.getType().isAir()) {
+                if (!cursor.isSimilar(result) || cursor.getAmount() + result.getAmount() > cursor.getMaxStackSize()) {
+                    return;
+                }
+            }
         }
 
         List<Integer> ingredientAmounts = new ArrayList<>();
@@ -236,10 +252,49 @@ public final class QuestObjectiveListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFurnaceExtract(FurnaceExtractEvent event) {
+        Player player = event.getPlayer();
+        markActive(player);
+        if (isIgnoredGameMode(player)) {
+            return;
+        }
+        int amount = event.getItemAmount();
+        if (amount > 0 && event.getItemType() != null && !event.getItemType().isAir()) {
+            plugin.handleObjectiveProgress(player, ObjectiveType.SMELT_ITEM, "", event.getItemType().name(), amount);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityBreed(EntityBreedEvent event) {
+        if (!(event.getBreeder() instanceof Player player)) {
+            return;
+        }
+        markActive(player);
+        if (isIgnoredGameMode(player)) {
+            return;
+        }
+        plugin.handleObjectiveProgress(player, ObjectiveType.BREED_MOB, "", event.getEntityType().name(), 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityTame(EntityTameEvent event) {
+        if (!(event.getOwner() instanceof Player player)) {
+            return;
+        }
+        markActive(player);
+        if (isIgnoredGameMode(player)) {
+            return;
+        }
+        plugin.handleObjectiveProgress(player, ObjectiveType.TAME_MOB, "", event.getEntityType().name(), 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerInteract(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         markActive(player);
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK
+                || event.getHand() != EquipmentSlot.HAND
+                || event.useInteractedBlock() == Event.Result.DENY) {
             return;
         }
         if (isIgnoredGameMode(player)) {
@@ -278,8 +333,8 @@ public final class QuestObjectiveListener implements Listener {
                 && from.getBlockX() == to.getBlockX()
                 && from.getBlockY() == to.getBlockY()
                 && from.getBlockZ() == to.getBlockZ()
-                && Math.abs(to.getYaw() - from.getYaw()) < 5.0f
-                && Math.abs(to.getPitch() - from.getPitch()) < 5.0f) {
+                && AfkActivityTracker.angularDelta(to.getYaw(), from.getYaw()) < 5.0f
+                && AfkActivityTracker.angularDelta(to.getPitch(), from.getPitch()) < 5.0f) {
             return;
         }
         afkTracker.recordMovement(

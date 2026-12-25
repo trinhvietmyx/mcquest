@@ -259,12 +259,16 @@ public final class McQuestPaperProbePlugin extends JavaPlugin {
         boolean validHolder = top.getHolder() instanceof QuestMenuHolder h && h.view() == QuestMenuView.OVERVIEW;
         boolean validSize = top.getSize() == QuestMenuLayout.OVERVIEW_SIZE;
         boolean validTitle = title.contains("MCQuest") && title.contains("Nhiệm Vụ");
-        boolean validSlots = top.getItem(QuestMenuLayout.STREAK_TAB_SLOT) != null
+        boolean validSlots = top.getItem(QuestMenuLayout.SOUND_TOGGLE_SLOT) != null
+                && top.getItem(QuestMenuLayout.BOSSBAR_TOGGLE_SLOT) != null
+                && top.getItem(QuestMenuLayout.STREAK_TAB_SLOT) != null
                 && top.getItem(QuestMenuLayout.STREAK_TAB_SLOT).getType() == Material.BLAZE_POWDER
                 && top.getItem(QuestMenuLayout.PROFILE_SLOT) != null
                 && top.getItem(QuestMenuLayout.PROFILE_SLOT).getType() == Material.PLAYER_HEAD
                 && top.getItem(QuestMenuLayout.MULTIPLIER_TAB_SLOT) != null
                 && top.getItem(QuestMenuLayout.MULTIPLIER_TAB_SLOT).getType() == Material.AMETHYST_SHARD
+                && top.getItem(QuestMenuLayout.LEADERBOARD_TAB_SLOT) != null
+                && top.getItem(QuestMenuLayout.LEADERBOARD_TAB_SLOT).getType() == Material.GOLDEN_HELMET
                 && top.getItem(QuestMenuLayout.DAILY_TAG_SLOT) != null
                 && top.getItem(QuestMenuLayout.DAILY_TAG_SLOT).getType() == Material.SUNFLOWER
                 && top.getItem(QuestMenuLayout.WEEKLY_TAG_SLOT) != null

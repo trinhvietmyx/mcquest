@@ -38,6 +38,9 @@ public final class PlayerSessionListener implements Listener {
                         plugin.sessionManager().remove(uuid);
                         return;
                     }
+                    if (plugin.feedback() != null) {
+                        plugin.feedback().applyPreferences(loaded.preferences());
+                    }
                     if (loaded.stuckClaimCount() > 0) {
                         online.sendMessage(plugin.messageService().format(
                                 "pending-reconcile-login",

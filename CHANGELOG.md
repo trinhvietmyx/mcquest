@@ -2,6 +2,27 @@
 
 Tất cả thay đổi đáng chú ý của dự án được ghi theo chuẩn SemVer.
 
+## [0.4.0] - 2026-12-25 (Preferences, Leaderboard, New Objectives & Hardening)
+
+### Tính năng mới & Nâng cấp trải nghiệm
+- **Lưu bền vững tùy chọn người chơi (SQLite Migration v2):** Bổ sung bảng `player_preferences` và model `PlayerPreferences`, lưu cài đặt bật/tắt âm thanh và BossBar xuyên qua thoát game / khởi động lại server (`SchemaMigrator` hỗ trợ chạy nối tiếp `v1 → v2` idempotent).
+- **Bảng xếp hạng Top 10 (`/quest top [streak|completed]` & GUI `LEADERBOARD`):** Thêm truy vấn SQLite có chỉ mục (`idx_player_profiles_streak_top`, `idx_player_profiles_completed_top`) kèm bộ nhớ đệm TTL 30 giây ngoài main tick; mở trực tiếp từ biểu tượng `GOLDEN_HELMET` (slot 6) trên thanh tiêu đề GUI và chuyển đổi tiêu chí sắp xếp ngay trong menu.
+- **Nút bật/tắt nhanh Âm thanh & BossBar ngay trên Chest GUI:** Thêm nút tương tác trực tiếp tại slot `1` và `2` trên hàng đầu `OVERVIEW` (tự động lưu SQLite).
+- **Mở rộng 3 loại mục tiêu Survival mới:** `SMELT_ITEM` (`FurnaceExtractEvent`), `BREED_MOB` (`EntityBreedEvent`), `TAME_MOB` (`EntityTameEvent`) kèm ánh xạ icon riêng trong `QuestIconResolver`.
+- **Mở rộng PlaceholderAPI:** Bổ sung `%mcquest_best_streak%`, `%mcquest_total_completed%`, `%mcquest_daily_reset%` và `%mcquest_weekly_reset%` (tổng 11 placeholder).
+- **Cải thiện CLI & phản hồi UX:** Thêm `/mcqadmin pool` thống kê nhanh pool nhiệm vụ theo chu kỳ & loại mục tiêu; việt hóa/anh hóa nhãn trạng thái trong `/quest info`; cho phép chạy `/quest toggle` & `/quest top` ngay cả khi đang tải hồ sơ; phản hồi rõ ràng khi bấm vào nhiệm vụ `ACTIVE` / `CLAIMED` trong GUI thay vì báo "không tìm thấy".
+
+### Sửa lỗi & Cứng hóa bảo mật
+- **Chống chèn thẻ MiniMessage:** Escape an toàn dữ liệu động (`questName`, `description`, `playerName`, `itemLabel`, tiền tệ) trong `QuestFeedbackService` và `QuestMenuGui` bằng `Placeholder.unparsed` / `escapeTags`.
+- **Sửa lỗi `reconcileMarkDelivered`:** Cộng bù `player_cycle_state.claims_count` khi admin đối soát giao dịch đã giao thưởng để đảm bảo tính đúng hệ số diminishing returns.
+- **Sửa lỗi hậu tố tiền tệ khi không có Vault:** `NoOpEconomyBridge` tự động dùng `"xu"` (tiếng Việt) hoặc `"coins"` (tiếng Anh) và đồng bộ khi `/mcqadmin reload`.
+- **Sửa lỗi biên Anti-Exploit & Cycle Rollover:**
+  - Sửa lỗi tính góc xoay vượt mốc 360° (`359° → 0.5°`) trong `AfkActivityTracker.angularDelta` & `QuestObjectiveListener.onPlayerMove`.
+  - Chặn cộng tiến độ `CRAFT_ITEM` giả khi `InventoryAction.NOTHING` hoặc cursor không tương thích ở thao tác `PICKUP_*`.
+  - Bỏ qua thu hoạch `SWEET_BERRY_BUSH` khi `useInteractedBlock() == Event.Result.DENY`.
+  - Kiểm tra `needsCycleRollover` ngay trong `handleObjectiveProgress` để tránh cộng tiến độ vào nhiệm vụ cũ sau mốc reset.
+- **Tăng cường an toàn vận hành:** Khóa thế hệ (`sessionGeneration`) trong `PlayerSessionManager` tránh ghi đè session của người chơi đã thoát giữa lúc nạp DB; nối tuần tự bước reload session online trong `reconcileAsync`; kiểm tra magic header `SQLite format 3\0` trước khi `restoreFrom`; cảnh báo log khi `objective.type` lạ rơi về `CUSTOM` trong `quests.yml`.
+
 ## [0.3.0] - 2026-12-19 (Hardening, Anti-Exploit, i18n & Automation)
 
 ### Hiệu năng & Độ tin cậy
